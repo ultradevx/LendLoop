@@ -27,7 +27,7 @@ flowchart LR
   clerk["Clerk<br/>sign-in, roles"]
   convex["Convex<br/>data, rules, queue"]
   gateway["Tunnel + gateway<br/>webhook path only"]
-  n8n["n8n<br/>4 workflows"]
+  n8n["n8n<br/>5 workflows"]
 
   browser -- "sign in" --> clerk
   clerk -- "signed token" --> browser
@@ -138,7 +138,7 @@ Without an email login, n8n only writes each message to the `notification_log` t
 3. Set `SITE_URL` to the address of the app, such as `https://lend-loop-beta.vercel.app`, so the buttons in the emails open it.
 4. Run `npm run n8n` again.
 
-Lenders get an email for a new request. Borrowers get one when a request is approved or declined, or a tool is marked as returned. Recipients see the sending address, so a separate account is a good idea. Sample neighbors and the demo account have made-up addresses, so they never get email.
+Lenders get an email for a new request. Borrowers get one when a request is approved or declined, a tool is marked as returned, or a loan is overdue. Recipients see the sending address, so a separate account is a good idea. Sample neighbors and the demo account have made-up addresses, so they never get email.
 
 The app also works without n8n. The bell still shows requests, answers and returns, but overdue reminders need n8n. Notifications to n8n then show as failed under **Admin > Automation**, where they can be sent again.
 
@@ -147,10 +147,10 @@ The app also works without n8n. The bell still shows requests, answers and retur
 
 1. Run `docker compose up -d`.
 2. Create two **Crypto** credentials and put the values of the two signing secrets in **Hmac Secret**: "LendLoop: verify Convex" for `CONVEX_TO_N8N_SECRET`, and "LendLoop: sign for Convex" for `N8N_TO_CONVEX_SECRET`.
-3. Import the four files from `n8n/workflows` and select those credentials in the **Crypto** nodes.
+3. Import the files from `n8n/workflows` and select those credentials in the **Crypto** nodes.
 4. In **Call Convex**, replace `https://your-deployment.convex.site` with your `NEXT_PUBLIC_CONVEX_SITE_URL`.
-5. Publish **Call Convex** and **Workflow errors** first, then the other two.
-6. For email, create an **SMTP** credential called "LendLoop: email", select it in **Send email**, set your address as the sender there, replace `https://your-site.example.com` in **Write message**, and set `EMAIL_NOTIFICATIONS` to `on` on Convex.
+5. Publish **Call Convex**, **Send email** and **Workflow errors** first, then the other two.
+6. For email, create an **SMTP** credential called "LendLoop: email", select it in **Send email**, set your address as the sender there, replace `https://your-site.example.com` in **Write message** and **Write reminder**, and set `EMAIL_NOTIFICATIONS` to `on` on Convex.
 7. Set `N8N_WEBHOOK_URL` on Convex to the public address followed by `/webhook/loan-events`.
 
 </details>
@@ -239,7 +239,7 @@ Convex compares with Web Crypto's `verify`. n8n has no such function without cus
 - **Removed tools** are hidden, not deleted, so old loans keep their history.
 - **"Overdue" is calculated,** not stored, so it can't be out of date.
 
-People see every request, answer, return and overdue reminder under the bell in the app, live. With an email login set up, requests, answers and returns are also sent by email. Overdue reminders are only written to n8n's log table. [PRODUCTION.md](PRODUCTION.md) explains what to change before real use.
+People see every request, answer, return and overdue reminder under the bell in the app, live. With an email login set up, they also get all of these by email. [PRODUCTION.md](PRODUCTION.md) explains what to change before real use.
 
 ## Tests
 

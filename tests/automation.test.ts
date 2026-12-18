@@ -282,6 +282,21 @@ describe("endpoints for n8n", () => {
     });
   });
 
+  test("include the borrower's address when email is on", async () => {
+    const { t, call } = await withOverdueLoan();
+    await t.run(async (ctx) => {
+      const users = await ctx.db.query("users").collect();
+      const bob = users.find((user) => user.name === "Bob Larsen")!;
+      await ctx.db.patch("users", bob._id, { email: "bob@mail.test" });
+    });
+    const address = async () =>
+      (await call("/n8n/overdue-loans")).json.borrowers[0].email;
+
+    expect(await address()).toBeUndefined();
+    vi.stubEnv("EMAIL_NOTIFICATIONS", "on");
+    expect(await address()).toBe("bob@mail.test");
+  });
+
   test("leave out loans that aren't overdue or were returned", async () => {
     const { ana, call, loanId } = await withOverdueLoan();
     vi.setSystemTime(new Date("2026-06-18T23:00:00Z"));

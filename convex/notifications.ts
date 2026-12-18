@@ -1,8 +1,8 @@
 import { v, type Infer } from "convex/values";
 import { internal } from "./_generated/api";
-import type { Doc } from "./_generated/dataModel";
 import { env, internalAction, internalMutation } from "./_generated/server";
 import { isNotification, recipientId } from "./lib/automation";
+import { emailFor } from "./lib/email";
 import { sign, SIGNATURE_HEADER, TIMESTAMP_HEADER } from "./lib/hmac";
 import { automationTypeValidator } from "./schema";
 
@@ -30,14 +30,6 @@ const payloadValidator = v.object({
   endDate: v.string(),
 });
 type Payload = Infer<typeof payloadValidator>;
-
-// Sample neighbors and Clerk test accounts have addresses that would bounce
-const UNREACHABLE = /\+clerk_test@|@example\.com$/i;
-
-function emailFor(user: Doc<"users"> | null) {
-  if (env.EMAIL_NOTIFICATIONS !== "on" || !user?.email) return undefined;
-  return UNREACHABLE.test(user.email) ? undefined : user.email;
-}
 
 // Counts the attempt before sending, so a crash is still on record
 export const beginAttempt = internalMutation({

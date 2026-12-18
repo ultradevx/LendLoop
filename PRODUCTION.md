@@ -29,7 +29,6 @@ Nothing limits how often someone can call a function. I would use the Convex rat
 Email goes out through a Gmail account, which has a daily limit and shows a personal-looking sender. Before real use:
 
 - Switch to an email provider (Resend, Postmark or SES) with SPF, DKIM and DMARC set up for the domain.
-- Email overdue reminders too. They are only written to n8n's log table today.
 - Failed runs are saved in n8n with the recipient's address, to help find the cause. I would let n8n ask Convex for the address through a signed request just before sending, and delete failed runs after a few days.
 - Pass our idempotency key on to the provider. If n8n crashes after sending but before logging, the retry would otherwise send a second email.
 - Add unsubscribe links and handle bounces.
@@ -89,5 +88,5 @@ Rotate on a schedule, and immediately when someone with access leaves. A secret 
 ## Known trade-offs
 
 - Delivery is *at least once*. A person could, rarely, get the same message twice, which is better than not getting it.
-- A request can be replayed within its 5-minute window. Writes check the idempotency key, so a replay changes nothing. A replayed read of the overdue list would return first names and tool names, but capturing it means breaking HTTPS first.
+- A request can be replayed within its 5-minute window. Writes check the idempotency key, so a replay changes nothing. A replayed read of the overdue list would return first names, tool names and email addresses, but capturing it means breaking HTTPS first.
 - An admin who is demoted in Clerk keeps access until their current token expires, about a minute later.

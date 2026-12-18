@@ -10,9 +10,10 @@ const PLACEHOLDER_URL = "https://your-deployment.convex.site";
 const PLACEHOLDER_SITE = "https://your-site.example.com";
 const PLACEHOLDER_SENDER = "lendloop@example.com";
 
-// In publishing order: the last two depend on the first two.
+// In publishing order: the last two depend on the others.
 const WORKFLOWS = [
   "call-convex",
+  "send-email",
   "workflow-errors",
   "loan-notifications",
   "overdue-reminders",

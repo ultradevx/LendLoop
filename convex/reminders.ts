@@ -3,6 +3,7 @@ import type { Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { findByKey, notifyInApp } from "./lib/automation";
 import { assertCalendarDay } from "./lib/dates";
+import { emailFor } from "./lib/email";
 import { appError } from "./lib/errors";
 
 const reminderKey = (loanId: Id<"loans">, reminderDate: string) =>
@@ -22,6 +23,7 @@ export const listOverdue = internalQuery({
       Id<"users">,
       {
         firstName: string;
+        email?: string;
         loans: { loanId: Id<"loans">; toolName: string; endDate: string }[];
       }
     >();
@@ -39,6 +41,7 @@ export const listOverdue = internalQuery({
         const borrower = await ctx.db.get("users", loan.borrowerId);
         entry = {
           firstName: borrower?.name.split(/\s+/)[0] ?? "Neighbor",
+          email: emailFor(borrower),
           loans: [],
         };
         borrowers.set(loan.borrowerId, entry);

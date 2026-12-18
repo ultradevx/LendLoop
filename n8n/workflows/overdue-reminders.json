@@ -9,12 +9,12 @@
       "typeVersion": 1,
       "position": [
         0,
-        -260
+        -280
       ],
       "parameters": {
-        "content": "## Overdue reminders\nReminds each borrower once a day and reports the result to Convex.\n\nConvex leaves out loans already reminded today, so running this again is safe.\n\nSending is a mock: the message goes into the notification_log data table.",
+        "content": "## Overdue reminders\nReminds each borrower once a day and reports the result to Convex.\n\nConvex leaves out loans already reminded today, so running this again is safe.\n\nBorrowers get an email if Convex included an address. Every reminder goes into the notification_log data table.",
         "width": 620,
-        "height": 200
+        "height": 220
       }
     },
     {
@@ -161,8 +161,32 @@
             {
               "id": "message",
               "name": "message",
-              "value": "=Hi {{ $json.borrowers.firstName }}, please return: {{ $json.borrowers.loans.map((loan) => `${loan.toolName} (due ${loan.endDate})`).join(', ') }}.",
+              "value": "={{ (({ firstName, loans }) => {\n  const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });\n  const tools = loans.map(({ toolName, endDate }) => `${toolName} (due ${day.format(new Date(endDate))})`);\n  return tools.length === 1\n    ? `Hi ${firstName}, please return the ${tools[0]}.`\n    : `Hi ${firstName}, please return these tools: ${tools.join(', ')}.`;\n})($json.borrowers) }}",
               "type": "string"
+            },
+            {
+              "id": "subject",
+              "name": "subject",
+              "type": "string",
+              "value": "={{ $json.borrowers.loans.length === 1 ? `Overdue: ${$json.borrowers.loans[0].toolName}` : `${$json.borrowers.loans.length} tools are overdue` }}"
+            },
+            {
+              "id": "email",
+              "name": "email",
+              "type": "string",
+              "value": "={{ $json.borrowers.email ?? '' }}"
+            },
+            {
+              "id": "button",
+              "name": "button",
+              "type": "string",
+              "value": "See my requests"
+            },
+            {
+              "id": "link",
+              "name": "link",
+              "type": "string",
+              "value": "https://your-site.example.com/requests"
             }
           ]
         },
@@ -170,12 +194,127 @@
       }
     },
     {
-      "id": "send-reminder-mock",
-      "name": "Send reminder (mock)",
+      "id": "has-address",
+      "name": "Has an address?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "address",
+              "leftValue": "={{ !!$json.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "send-email",
+      "name": "Send email",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1320,
+        -100
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "lendloopEmail001",
+          "cachedResultName": "LendLoop: Send email"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "to": "={{ $('Write reminder').item.json.email }}",
+            "subject": "={{ $('Write reminder').item.json.subject }}",
+            "message": "={{ $('Write reminder').item.json.message }}",
+            "button": "={{ $('Write reminder').item.json.button }}",
+            "link": "={{ $('Write reminder').item.json.link }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "to",
+              "displayName": "to",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "button",
+              "displayName": "button",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "link",
+              "displayName": "link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {}
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "write-to-log",
+      "name": "Write to log",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        1100,
+        1540,
         0
       ],
       "parameters": {
@@ -189,8 +328,8 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "key": "={{ 'overdue:' + $json.reminderDate + ':' + $json.loanIds.join(',') }}",
-            "message": "={{ $json.message }}"
+            "key": "={{ 'overdue:' + $('Write reminder').item.json.reminderDate + ':' + $('Write reminder').item.json.loanIds.join(',') }}",
+            "message": "={{ $('Write reminder').item.json.message }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -224,7 +363,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1320,
+        1760,
         -100
       ],
       "parameters": {
@@ -273,8 +412,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1320,
-        100
+        1760,
+        120
       ],
       "parameters": {
         "workflowId": {
@@ -366,14 +505,50 @@
       "main": [
         [
           {
-            "node": "Send reminder (mock)",
+            "node": "Has an address?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send reminder (mock)": {
+    "Has an address?": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write to log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send email": {
+      "main": [
+        [
+          {
+            "node": "Write to log",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write to log": {
       "main": [
         [
           {
@@ -394,7 +569,9 @@
   },
   "settings": {
     "executionOrder": "v1",
-    "errorWorkflow": "lendloopErrors01"
+    "errorWorkflow": "lendloopErrors01",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
   },
   "pinData": {},
   "active": false
