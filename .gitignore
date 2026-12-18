@@ -30,8 +30,13 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files: everything except the empty template
 .env*
+!.env.example
+
+# local Convex and Clerk state
+.convex/
+.clerk/
 
 # vercel
 .vercel
