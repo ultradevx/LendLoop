@@ -1,7 +1,9 @@
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
 import { requireAdmin } from "./lib/auth";
+import { isNotification, recentActivity } from "./lib/automation";
 import { appError } from "./lib/errors";
 import { getListedTool, removeTool as removeListedTool } from "./lib/tools";
 
@@ -31,6 +33,7 @@ export const listLoans = query({
           startDate: loan.startDate,
           endDate: loan.endDate,
           status: loan.status,
+          activity: await recentActivity(ctx, loan._id),
         };
       }),
     );
@@ -90,6 +93,56 @@ export const setTrustedLender = mutation({
     const user = await ctx.db.get("users", userId);
     if (!user) throw appError("NOT_FOUND", "This person no longer exists.");
     await ctx.db.patch("users", userId, { isTrustedLender });
+    return null;
+  },
+});
+
+/** The automation log, including failures, so nothing goes wrong silently. */
+export const listAutomationEvents = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    const result = await ctx.db
+      .query("automationEvents")
+      .order("desc")
+      .paginate(args.paginationOpts);
+    const page = await Promise.all(
+      result.page.map(async (event) => {
+        const loan = event.loanId && (await ctx.db.get("loans", event.loanId));
+        const tool = loan && (await ctx.db.get("tools", loan.toolId));
+        return {
+          _id: event._id,
+          type: event.type,
+          status: event.status,
+          attempts: event.attempts,
+          lastError: event.lastError,
+          at: event.updatedAt,
+          toolName: tool?.name,
+          canRetry: event.status === "failed" && isNotification(event.type),
+        };
+      }),
+    );
+    return { ...result, page };
+  },
+});
+
+/** Sends a failed notification again, for example after n8n was down. */
+export const retryNotification = mutation({
+  args: { eventId: v.id("automationEvents") },
+  returns: v.null(),
+  handler: async (ctx, { eventId }) => {
+    await requireAdmin(ctx);
+    const event = await ctx.db.get("automationEvents", eventId);
+    if (!event) throw appError("NOT_FOUND", "This event no longer exists.");
+    if (event.status !== "failed" || !isNotification(event.type)) {
+      throw appError("CONFLICT", "Only failed notifications can be retried.");
+    }
+    await ctx.db.patch("automationEvents", eventId, {
+      status: "pending",
+      attempts: 0,
+      updatedAt: Date.now(),
+    });
+    await ctx.scheduler.runAfter(0, internal.notifications.deliver, { eventId });
     return null;
   },
 });

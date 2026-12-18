@@ -8,6 +8,7 @@ import {
   type UsePaginatedQueryReturnType,
 } from "convex/react";
 import { useState } from "react";
+import { AutomationLog } from "@/components/automation";
 import { LoadMore, PAGE_SIZE } from "@/components/load-more";
 import { LoanRow } from "@/components/loan-row";
 import { Pills } from "@/components/pills";
@@ -179,6 +180,7 @@ const SECTIONS = [
   { value: "listings", label: "Listings" },
   { value: "loans", label: "Loans" },
   { value: "people", label: "People" },
+  { value: "automation", label: "Automation" },
 ] as const;
 
 export default function Admin() {
@@ -202,6 +204,7 @@ export default function Admin() {
       {section === "listings" && <Listings />}
       {section === "loans" && <Loans />}
       {section === "people" && <People />}
+      {section === "automation" && <AutomationLog />}
     </div>
   );
 }

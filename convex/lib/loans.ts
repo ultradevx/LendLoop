@@ -1,5 +1,6 @@
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { queueNotification } from "./automation";
 import { earliestToday, rangesOverlap } from "./dates";
 import { appError } from "./errors";
 
@@ -32,4 +33,18 @@ export async function assertNoApprovedOverlap(
   if (conflict) {
     throw appError("CONFLICT", "This tool is already on loan for those dates.");
   }
+}
+
+/** The only place a loan's status changes, so no change can skip its notification. */
+export async function setLoanStatus(
+  ctx: MutationCtx,
+  loanId: Id<"loans">,
+  status: Exclude<Doc<"loans">["status"], "pending">,
+) {
+  const now = Date.now();
+  await ctx.db.patch("loans", loanId, {
+    status,
+    ...(status === "returned" ? { returnedAt: now } : { decidedAt: now }),
+  });
+  await queueNotification(ctx, loanId, status);
 }

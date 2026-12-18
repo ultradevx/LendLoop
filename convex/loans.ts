@@ -7,9 +7,10 @@ import {
   type QueryCtx,
 } from "./_generated/server";
 import { requireOwner, requireUser } from "./lib/auth";
+import { queueNotification, recentActivity } from "./lib/automation";
 import { assertCalendarDay, earliestToday, rangesOverlap } from "./lib/dates";
 import { appError } from "./lib/errors";
-import { assertNoApprovedOverlap } from "./lib/loans";
+import { assertNoApprovedOverlap, setLoanStatus } from "./lib/loans";
 import { getListedTool } from "./lib/tools";
 
 export const request = mutation({
@@ -53,7 +54,7 @@ export const request = mutation({
       );
     }
 
-    await ctx.db.insert("loans", {
+    const loanId = await ctx.db.insert("loans", {
       toolId,
       borrowerId: user._id,
       ownerId: tool.ownerId,
@@ -61,6 +62,7 @@ export const request = mutation({
       endDate,
       status: "pending",
     });
+    await queueNotification(ctx, loanId, "pending");
     return null;
   },
 });
@@ -92,10 +94,7 @@ export const approve = mutation({
     }
     // Checked again here: another request may have been approved since this one.
     await assertNoApprovedOverlap(ctx, loan.toolId, loan);
-    await ctx.db.patch("loans", loanId, {
-      status: "approved",
-      decidedAt: Date.now(),
-    });
+    await setLoanStatus(ctx, loanId, "approved");
     return null;
   },
 });
@@ -105,10 +104,7 @@ export const decline = mutation({
   returns: v.null(),
   handler: async (ctx, { loanId }) => {
     await getOwnedLoan(ctx, loanId, "pending");
-    await ctx.db.patch("loans", loanId, {
-      status: "declined",
-      decidedAt: Date.now(),
-    });
+    await setLoanStatus(ctx, loanId, "declined");
     return null;
   },
 });
@@ -119,10 +115,7 @@ export const markReturned = mutation({
   returns: v.null(),
   handler: async (ctx, { loanId }) => {
     await getOwnedLoan(ctx, loanId, "approved");
-    await ctx.db.patch("loans", loanId, {
-      status: "returned",
-      returnedAt: Date.now(),
-    });
+    await setLoanStatus(ctx, loanId, "returned");
     return null;
   },
 });
@@ -141,6 +134,7 @@ async function toLoanView(
     startDate: loan.startDate,
     endDate: loan.endDate,
     status: loan.status,
+    activity: await recentActivity(ctx, loan._id),
   };
 }
 

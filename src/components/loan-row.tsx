@@ -1,8 +1,9 @@
 "use client";
 
 import type { Doc } from "@convex/_generated/dataModel";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { formatRange, useToday } from "@/lib/dates";
+import { LoanActivity } from "./automation";
 import { Badge, type BadgeTone } from "./ui";
 
 type LoanStatus = Doc<"loans">["status"];
@@ -24,6 +25,7 @@ export function LoanRow({
     startDate: string;
     endDate: string;
     status: LoanStatus;
+    activity: ComponentProps<typeof LoanActivity>["activity"];
   };
   person: string;
   children?: ReactNode;
@@ -44,6 +46,7 @@ export function LoanRow({
         <p className="mt-1 text-sm break-words text-stone-600">
           {person} · {formatRange(loan.startDate, loan.endDate)}
         </p>
+        <LoanActivity activity={loan.activity} />
       </div>
       {children}
     </li>

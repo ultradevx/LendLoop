@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { appError } from "./errors";
+import { setLoanStatus } from "./loans";
 
 /** The tool if it is currently listed. Removed tools count as not found. */
 export async function getListedTool(
@@ -39,9 +40,6 @@ export async function removeTool(ctx: MutationCtx, tool: Doc<"tools">) {
     )
     .collect();
   for (const loan of pending) {
-    await ctx.db.patch("loans", loan._id, {
-      status: "declined",
-      decidedAt: Date.now(),
-    });
+    await setLoanStatus(ctx, loan._id, "declined");
   }
 }

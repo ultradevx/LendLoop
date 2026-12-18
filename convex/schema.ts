@@ -112,5 +112,7 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_idempotency_key", ["idempotencyKey"])
-    .index("by_loan", ["loanId"]),
+    .index("by_loan", ["loanId"])
+    // Finds notifications that got stuck mid-send.
+    .index("by_status_and_updated_at", ["status", "updatedAt"]),
 });
