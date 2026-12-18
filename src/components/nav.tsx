@@ -1,6 +1,8 @@
 "use client";
 
 import { UserButton } from "@clerk/nextjs";
+import { api } from "@convex/_generated/api";
+import { useQuery } from "convex/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -13,6 +15,9 @@ const LINKS = [
 
 export function Nav() {
   const pathname = usePathname();
+  const me = useQuery(api.users.me);
+  const links =
+    me?.role === "admin" ? [...LINKS, { href: "/admin", label: "Admin" }] : LINKS;
   return (
     <header className="border-b border-stone-200 bg-white">
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-8 px-4 sm:px-6">
@@ -27,7 +32,7 @@ export function Nav() {
           aria-label="Main"
           className="flex w-full gap-6 overflow-x-auto md:w-auto"
         >
-          {LINKS.map(({ href, label }) => (
+          {links.map(({ href, label }) => (
             <Link
               key={href}
               href={href}

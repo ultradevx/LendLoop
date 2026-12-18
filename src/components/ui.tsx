@@ -37,6 +37,7 @@ const badgeStyles = {
   green: "bg-emerald-100 text-emerald-900",
   amber: "bg-amber-100 text-amber-900",
   red: "bg-red-100 text-red-900",
+  blue: "bg-sky-100 text-sky-900",
   gray: "bg-stone-200 text-stone-700",
 };
 
@@ -64,6 +65,10 @@ export function AvailabilityBadge({ isAvailable }: { isAvailable: boolean }) {
   ) : (
     <Badge tone="amber">On loan</Badge>
   );
+}
+
+export function TrustedBadge() {
+  return <Badge tone="blue">Trusted Lender</Badge>;
 }
 
 export function PageHeader({

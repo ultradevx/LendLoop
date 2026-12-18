@@ -4,14 +4,15 @@ import { api } from "@convex/_generated/api";
 import { usePaginatedQuery } from "convex/react";
 import { useToday } from "@/lib/dates";
 import { CATEGORY_LABELS } from "@/lib/labels";
-import { Button, Notice } from "./ui";
+import { LoadMore, PAGE_SIZE } from "./load-more";
+import { Notice } from "./ui";
 
 export function PublicTools() {
   const today = useToday();
   const { results, status, loadMore } = usePaginatedQuery(
     api.tools.listPublic,
     { today },
-    { initialNumItems: 30 },
+    { initialNumItems: PAGE_SIZE },
   );
 
   if (status === "LoadingFirstPage") return <Notice>Loading tools…</Notice>;
@@ -34,15 +35,7 @@ export function PublicTools() {
           </li>
         ))}
       </ul>
-      {status !== "Exhausted" && (
-        <Button
-          variant="secondary"
-          disabled={status === "LoadingMore"}
-          onClick={() => loadMore(30)}
-        >
-          Show more
-        </Button>
-      )}
+      <LoadMore status={status} loadMore={loadMore} />
     </div>
   );
 }

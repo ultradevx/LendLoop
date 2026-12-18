@@ -5,14 +5,30 @@ import type { Doc, Id } from "@convex/_generated/dataModel";
 import { usePaginatedQuery } from "convex/react";
 import Link from "next/link";
 import { useState } from "react";
+import { LoadMore, PAGE_SIZE } from "@/components/load-more";
+import { Pills } from "@/components/pills";
 import { RequestForm } from "@/components/request-form";
-import { AvailabilityBadge, Button, Notice, PageHeader } from "@/components/ui";
+import {
+  AvailabilityBadge,
+  Button,
+  Notice,
+  PageHeader,
+  TrustedBadge,
+} from "@/components/ui";
 import { useToday } from "@/lib/dates";
 import { CATEGORIES, CATEGORY_LABELS, CONDITION_LABELS } from "@/lib/labels";
 
+type Filter = Doc<"tools">["category"] | "all";
+
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: "all", label: "All" },
+  ...CATEGORIES.map((value) => ({ value, label: CATEGORY_LABELS[value] })),
+];
+
 export default function BrowseTools() {
   const today = useToday();
-  const [category, setCategory] = useState<Doc<"tools">["category"]>();
+  const [filter, setFilter] = useState<Filter>("all");
+  const category = filter === "all" ? undefined : filter;
   const [requesting, setRequesting] = useState<{
     _id: Id<"tools">;
     name: string;
@@ -21,30 +37,18 @@ export default function BrowseTools() {
   const { results, status, loadMore } = usePaginatedQuery(
     api.tools.list,
     { today, category },
-    { initialNumItems: 30 },
+    { initialNumItems: PAGE_SIZE },
   );
-
-  const filters = [
-    { value: undefined, label: "All" },
-    ...CATEGORIES.map((value) => ({ value, label: CATEGORY_LABELS[value] })),
-  ];
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Browse tools" />
-      <div role="group" aria-label="Category" className="flex flex-wrap gap-2">
-        {filters.map(({ value, label }) => (
-          <button
-            key={label}
-            type="button"
-            aria-pressed={category === value}
-            onClick={() => setCategory(value)}
-            className="cursor-pointer rounded-full border border-stone-300 bg-white px-3.5 py-1.5 text-sm hover:border-stone-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 aria-pressed:border-emerald-700 aria-pressed:bg-emerald-700 aria-pressed:text-white"
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Pills
+        label="Category"
+        options={FILTERS}
+        value={filter}
+        onChange={setFilter}
+      />
 
       {sentFor && (
         <p
@@ -86,9 +90,12 @@ export default function BrowseTools() {
                 {CONDITION_LABELS[tool.condition]}
               </p>
               <div className="mt-auto flex min-h-10 items-center justify-between gap-3">
-                <span className="min-w-0 text-sm break-words text-stone-600">
-                  {tool.isMine ? "Your tool" : `Lent by ${tool.owner.name}`}
-                </span>
+                <div className="flex min-w-0 flex-col items-start gap-1 text-sm text-stone-600">
+                  <span className="max-w-full break-words">
+                    {tool.isMine ? "Your tool" : `Lent by ${tool.owner.name}`}
+                  </span>
+                  {tool.owner.isTrustedLender && <TrustedBadge />}
+                </div>
                 {!tool.isMine && (
                   // Still offered while on loan: later dates may be free.
                   <Button
@@ -107,16 +114,7 @@ export default function BrowseTools() {
           ))}
         </ul>
       )}
-      {(status === "CanLoadMore" || status === "LoadingMore") && (
-        <Button
-          variant="secondary"
-          className="self-start"
-          disabled={status === "LoadingMore"}
-          onClick={() => loadMore(30)}
-        >
-          Show more
-        </Button>
-      )}
+      <LoadMore status={status} loadMore={loadMore} />
 
       {requesting && (
         <RequestForm
