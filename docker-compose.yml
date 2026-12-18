@@ -11,8 +11,10 @@ services:
       GENERIC_TIMEZONE: ${TIMEZONE:-UTC}
       N8N_PROXY_HOPS: 2
       N8N_DIAGNOSTICS_ENABLED: "false"
+      NODE_EXTRA_CA_CERTS: /extra-ca/ca.pem
     volumes:
       - n8n-data:/home/node/.n8n
+      - ./n8n/.extra-ca:/extra-ca:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:

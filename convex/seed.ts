@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { internalMutation, type MutationCtx } from "./_generated/server";
+import { env, internalMutation, type MutationCtx } from "./_generated/server";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -145,7 +145,19 @@ async function addPerson(ctx: MutationCtx, key: Person) {
   });
 }
 
+// Real accounts that own the sample tools instead, so requests reach someone
+async function findOwners(ctx: MutationCtx) {
+  const emails = (env.SEED_OWNERS ?? "").split(",").map((e) => e.trim());
+  const users = await ctx.db.query("users").collect();
+  return emails.filter(Boolean).map((email) => {
+    const user = users.find((u) => u.email === email);
+    if (!user) throw new Error("Everyone in SEED_OWNERS must sign in once first.");
+    return user._id;
+  });
+}
+
 async function addSampleData(ctx: MutationCtx) {
+  const owners = await findOwners(ctx);
   const people: Record<Person, Id<"users">> = {
     ana: await addPerson(ctx, "ana"),
     marcus: await addPerson(ctx, "marcus"),
@@ -153,8 +165,8 @@ async function addSampleData(ctx: MutationCtx) {
   };
 
   const tools = new Map<string, { toolId: Id<"tools">; ownerId: Id<"users"> }>();
-  for (const { owner, ...tool } of TOOLS) {
-    const ownerId = people[owner];
+  for (const [i, { owner, ...tool }] of TOOLS.entries()) {
+    const ownerId = owners.length ? owners[i % owners.length] : people[owner];
     const toolId = await ctx.db.insert("tools", {
       ...tool,
       ownerId,

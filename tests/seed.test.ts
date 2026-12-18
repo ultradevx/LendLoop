@@ -1,6 +1,8 @@
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { api, internal } from "@convex/_generated/api";
 import { drill, setup } from "./setup";
+
+afterEach(() => vi.unstubAllEnvs());
 
 test("reset clears old records, keeps accounts and leaves every tool available", async () => {
   const { t, signIn, onlyTool, latestLoan } = setup();
@@ -50,4 +52,34 @@ test("run never touches existing tools", async () => {
   expect(await t.run((ctx) => ctx.db.query("tools").collect())).toEqual([
     await onlyTool(),
   ]);
+});
+
+test("SEED_OWNERS gives the sample tools to real accounts", async () => {
+  const { t, signIn } = setup();
+  await signIn("Ana");
+  await signIn("Bob");
+  await t.run(async (ctx) => {
+    for (const user of await ctx.db.query("users").collect()) {
+      await ctx.db.patch("users", user._id, { email: `${user.name}@mail.test` });
+    }
+  });
+  vi.stubEnv("SEED_OWNERS", "Ana@mail.test, Bob@mail.test");
+  await t.mutation(internal.seed.reset, {});
+
+  const { owners, loans } = await t.run(async (ctx) => {
+    const tools = await ctx.db.query("tools").collect();
+    const users = await Promise.all(
+      tools.map((tool) => ctx.db.get("users", tool.ownerId)),
+    );
+    return {
+      owners: users.map((user) => user?.name),
+      loans: await ctx.db.query("loans").collect(),
+    };
+  });
+  expect(owners.filter((name) => name === "Ana")).toHaveLength(6);
+  expect(owners.filter((name) => name === "Bob")).toHaveLength(6);
+  expect(loans.every((loan) => loan.borrowerId !== loan.ownerId)).toBe(true);
+
+  vi.stubEnv("SEED_OWNERS", "nobody@mail.test");
+  await expect(t.mutation(internal.seed.reset, {})).rejects.toThrow(/sign in/);
 });

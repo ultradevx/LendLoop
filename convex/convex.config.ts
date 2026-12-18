@@ -7,5 +7,7 @@ export default defineApp({
     CONVEX_TO_N8N_SECRET: v.string(),
     N8N_TO_CONVEX_SECRET: v.string(),
     N8N_WEBHOOK_URL: v.optional(v.string()),
+    EMAIL_NOTIFICATIONS: v.optional(v.string()),
+    SEED_OWNERS: v.optional(v.string()),
   },
 });

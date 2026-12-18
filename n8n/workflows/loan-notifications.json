@@ -12,7 +12,7 @@
         -340
       ],
       "parameters": {
-        "content": "## Loan notifications\nConvex calls this when a loan is requested, approved, declined or returned.\n\n1. **Verify** the signature over the raw body and refuse anything older than 5 minutes. Both signatures are hashed again before comparing, so timing reveals nothing.\n2. **Skip repeats** by looking up the key in the log.\n3. **Send** (mock): the message goes into the notification_log data table.\n\nConvex gets a 200 only after sending. On any error it tries again.",
+        "content": "## Loan notifications\nConvex calls this when a loan is requested, approved, declined or returned.\n\n1. **Verify** the signature over the raw body and refuse anything older than 5 minutes. Both signatures are hashed again before comparing, so timing reveals nothing.\n2. **Skip repeats** by looking up the key in the log.\n3. **Send** an email if Convex included an address, and write the message to the notification_log data table.\n\nSuccessful runs aren't saved, so addresses don't stay in n8n.\n\nConvex gets a 200 only after sending. On any error it tries again.",
         "width": 760,
         "height": 280
       }
@@ -240,6 +240,18 @@
               "name": "message",
               "value": "={{ (({ type, recipient: { firstName }, toolName, startDate, endDate }) => ({\n  loan_requested: `Hi ${firstName}, a neighbor would like to borrow your ${toolName} from ${startDate} to ${endDate}.`,\n  loan_approved: `Hi ${firstName}, you can borrow the ${toolName} from ${startDate} to ${endDate}.`,\n  loan_declined: `Hi ${firstName}, your request for the ${toolName} from ${startDate} to ${endDate} was declined.`,\n  loan_returned: `Hi ${firstName}, the ${toolName} is marked as returned. Thank you!`,\n})[type])(JSON.parse($json.body)) }}",
               "type": "string"
+            },
+            {
+              "id": "subject",
+              "name": "subject",
+              "type": "string",
+              "value": "={{ (({ type, toolName }) => ({\n  loan_requested: `New request for your ${toolName}`,\n  loan_approved: `Approved: ${toolName}`,\n  loan_declined: `Declined: ${toolName}`,\n  loan_returned: `Returned: ${toolName}`,\n})[type])(JSON.parse($json.body)) }}"
+            },
+            {
+              "id": "email",
+              "name": "email",
+              "type": "string",
+              "value": "={{ JSON.parse($json.body).recipient.email ?? '' }}"
             }
           ]
         },
@@ -390,12 +402,72 @@
       }
     },
     {
+      "id": "has-address",
+      "name": "Has an address?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2640,
+        40
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "address",
+              "leftValue": "={{ !!$('Write message').first().json.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "send-email",
+      "name": "Send email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2860,
+        -60
+      ],
+      "parameters": {
+        "fromEmail": "LendLoop <lendloop@example.com>",
+        "toEmail": "={{ $('Write message').first().json.email }}",
+        "subject": "={{ $('Write message').first().json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $('Write message').first().json.message }}\n\nSign in to LendLoop to see the details.\n\nLendLoop\nBorrow what you need. Lend what you don't.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "lendloopSmtp0001",
+          "name": "LendLoop: email"
+        }
+      }
+    },
+    {
       "id": "send-notification-mock",
-      "name": "Send notification (mock)",
+      "name": "Write to log",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        2640,
+        3080,
         40
       ],
       "parameters": {
@@ -443,7 +515,7 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        2860,
+        3300,
         -60
       ],
       "parameters": {
@@ -602,14 +674,43 @@
         ],
         [
           {
-            "node": "Send notification (mock)",
+            "node": "Has an address?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send notification (mock)": {
+    "Has an address?": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write to log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send email": {
+      "main": [
+        [
+          {
+            "node": "Write to log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write to log": {
       "main": [
         [
           {
@@ -623,7 +724,8 @@
   },
   "settings": {
     "executionOrder": "v1",
-    "errorWorkflow": "lendloopErrors01"
+    "errorWorkflow": "lendloopErrors01",
+    "saveDataSuccessExecution": "none"
   },
   "pinData": {},
   "active": false

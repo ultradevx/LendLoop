@@ -114,10 +114,37 @@ describe("notifications to n8n", () => {
     ]);
   });
 
+  test("carry an address only when email is on and it can be reached", async () => {
+    const { t, ana, ask, settle } = await neighborhood();
+    const setEmail = (name: string, email: string) =>
+      t.run(async (ctx) => {
+        const users = await ctx.db.query("users").collect();
+        const user = users.find((u) => u.name === name)!;
+        await ctx.db.patch("users", user._id, { email });
+      });
+    await setEmail("Ana Silva", "ana@mail.test");
+    await setEmail("Bob Larsen", "bob+clerk_test@example.com");
+    const sentTo = () =>
+      fetchMock.mock.calls.map(
+        ([, init]) => JSON.parse(init?.body as string).recipient.email,
+      );
+
+    await ask();
+    await settle();
+    vi.stubEnv("EMAIL_NOTIFICATIONS", "on");
+    const loanId = await ask("2026-06-20", "2026-06-21");
+    await settle();
+    await ana.mutation(api.loans.decline, { loanId });
+    await settle();
+    expect(sentTo()).toEqual([undefined, "ana@mail.test", undefined]);
+  });
+
   test("also go out when removing a tool declines a request", async () => {
     const { ada, onlyTool, ask, events } = await neighborhood();
     await ask();
-    await ada.mutation(api.admin.removeTool, { toolId: (await onlyTool())._id });
+    await ada.mutation(api.admin.removeTool, {
+      toolId: (await onlyTool())._id,
+    });
     expect((await events()).map((e) => e.type)).toContain("loan_declined");
   });
 

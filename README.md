@@ -102,7 +102,7 @@ The issuer domain is the **Frontend API URL** on Clerk's API keys page. The two 
 node -p "require('crypto').randomBytes(32).toString('hex')"
 ```
 
-For sample data, run `npx convex run seed:run`. To start over later, `npx convex run seed:reset` deletes every tool, loan and notification, keeps the user accounts, and adds the sample data again.
+For sample data, run `npx convex run seed:run`. To start over later, `npx convex run seed:reset` deletes every tool, loan and notification, keeps the user accounts, and adds the sample data again. The tools belong to made-up neighbors. To give them to real accounts that can answer requests, set `SEED_OWNERS` on Convex to their email addresses, separated by commas, before running either command.
 
 ### 4. Run the app
 
@@ -129,6 +129,16 @@ This starts n8n, a gateway and a free Cloudflare tunnel, loads the credentials a
 - Reminders go out at 09:00 UTC. For another time zone, set `TIMEZONE`, for example `TIMEZONE=Europe/Berlin`, in a `.env` file.
 - To see a reminder right away, open **LendLoop: Overdue reminders** and click **Execute**. Sent messages are in the `notification_log` data table.
 
+### Sending real email
+
+Without an email login, n8n only writes each message to the `notification_log` table. To also send it as email, use a Gmail account with 2-Step Verification:
+
+1. Create an app password at https://myaccount.google.com/apppasswords.
+2. Add `SMTP_USER` (the Gmail address) and `SMTP_PASSWORD` (the app password) to `.env.local`. For another provider, also set `SMTP_HOST`. It must accept TLS on port 465.
+3. Run `npm run n8n` again.
+
+Lenders get an email for a new request. Borrowers get one when a request is approved or declined, or a tool is marked as returned. Recipients see the sending address, so a separate account is a good idea. Sample neighbors and the demo account have made-up addresses, so they never get email.
+
 The app also works without n8n. The bell still shows requests, answers and returns, but overdue reminders need n8n. Notifications to n8n then show as failed under **Admin > Automation**, where they can be sent again.
 
 <details>
@@ -139,7 +149,8 @@ The app also works without n8n. The bell still shows requests, answers and retur
 3. Import the four files from `n8n/workflows` and select those credentials in the **Crypto** nodes.
 4. In **Call Convex**, replace `https://your-deployment.convex.site` with your `NEXT_PUBLIC_CONVEX_SITE_URL`.
 5. Publish **Call Convex** and **Workflow errors** first, then the other two.
-6. Set `N8N_WEBHOOK_URL` on Convex to the public address followed by `/webhook/loan-events`.
+6. For email, create an **SMTP** credential called "LendLoop: email", select it in **Send email**, set your address as the sender there, and set `EMAIL_NOTIFICATIONS` to `on` on Convex.
+7. Set `N8N_WEBHOOK_URL` on Convex to the public address followed by `/webhook/loan-events`.
 
 </details>
 
@@ -154,6 +165,9 @@ In `.env.local`, which is git-ignored:
 | `CONVEX_DEPLOYMENT` | No | Which deployment the Convex CLI uses |
 | `NEXT_PUBLIC_CONVEX_URL` | No | Where the browser reaches Convex |
 | `NEXT_PUBLIC_CONVEX_SITE_URL` | No | Where n8n reaches Convex |
+| `SMTP_USER` | No | Optional: the address that sends email |
+| `SMTP_PASSWORD` | **Yes** | Optional: its app password |
+| `SMTP_HOST` | No | Optional: the mail server, `smtp.gmail.com` by default |
 
 On the Convex deployment, set with `npx convex env set`:
 
@@ -163,8 +177,10 @@ On the Convex deployment, set with `npx convex env set`:
 | `CONVEX_TO_N8N_SECRET` | **Yes** | Signs requests from Convex to n8n |
 | `N8N_TO_CONVEX_SECRET` | **Yes** | Signs requests from n8n to Convex |
 | `N8N_WEBHOOK_URL` | No | Set by `npm run n8n` |
+| `EMAIL_NOTIFICATIONS` | No | Set by `npm run n8n`: `on` if there is an email login |
+| `SEED_OWNERS` | No | Optional: who owns the sample tools |
 
-n8n keeps its copies of the two signing secrets in its encrypted credential store. The workflow files only contain credential names.
+n8n keeps its copies of the signing secrets and the email password in its encrypted credential store. The workflow files only contain credential names.
 
 ## Who can do what
 
@@ -213,7 +229,7 @@ Convex compares with Web Crypto's `verify`. n8n has no such function without cus
 
 - **The public list returns only name and category.** The query has a `returns` validator, so adding another field makes it fail instead of leaking.
 - **The calendar shows which days are booked,** but never by whom.
-- **n8n gets the minimum:** a first name, the tool, the dates and the event type. No emails, last names or user IDs.
+- **n8n gets the minimum:** a first name, the tool, the dates and the event type. No last names or user IDs. The recipient's email address is added only when email is turned on, and n8n doesn't save successful runs, so it isn't kept there.
 - **Emails** are stored in Convex but shown only to admins, who need them to tell apart two people with the same name.
 - **The n8n editor is never public.** The tunnel reaches a gateway that passes on one path and answers 404 to everything else.
 - **Errors** shown to borrowers and lenders never include internal details. Refused requests get a plain 401, and the reason goes to the logs.
@@ -221,7 +237,7 @@ Convex compares with Web Crypto's `verify`. n8n has no such function without cus
 - **Removed tools** are hidden, not deleted, so old loans keep their history.
 - **"Overdue" is calculated,** not stored, so it can't be out of date.
 
-People see every request, answer, return and overdue reminder under the bell in the app, live. Outside the app, notifications are mocked: n8n writes the message to a data table instead of sending an email. [PRODUCTION.md](PRODUCTION.md) explains what to change before real use.
+People see every request, answer, return and overdue reminder under the bell in the app, live. With an email login set up, requests, answers and returns are also sent by email. Overdue reminders are only written to n8n's log table. [PRODUCTION.md](PRODUCTION.md) explains what to change before real use.
 
 ## Tests
 

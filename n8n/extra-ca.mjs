@@ -1,25 +1,12 @@
-// Antivirus programs and company proxies can re-sign HTTPS traffic with their
-// own certificate, which containers don't trust. If that happens here, pass
-// that one certificate on to them.
+// Antivirus programs and company proxies can re-sign secure traffic with their
+// own certificate, which n8n doesn't trust. If that happens here, save that one
+// certificate where docker-compose.yml hands it to n8n.
 import { X509Certificate } from "node:crypto";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import tls from "node:tls";
 
-const OVERRIDE_FILE = "docker-compose.override.yml";
-const CA_FOLDER = "n8n/.extra-ca";
-
-const OVERRIDE = `services:
-  n8n:
-    environment:
-      NODE_EXTRA_CA_CERTS: /extra-ca/ca.pem
-    volumes:
-      - ./${CA_FOLDER}:/extra-ca:ro
-  tunnel:
-    environment:
-      SSL_CERT_DIR: /extra-ca
-    volumes:
-      - ./${CA_FOLDER}:/extra-ca:ro
-`;
+const FOLDER = "n8n/.extra-ca";
+const FILE = `${FOLDER}/ca.pem`;
 
 function getTopCertificate(host, ca) {
   return new Promise((resolve, reject) => {
@@ -36,14 +23,9 @@ function getTopCertificate(host, ca) {
   });
 }
 
-export async function shareExtraCertificate(host) {
-  const bundled = tls.getCACertificates("bundled");
-  const trusted = [...bundled, ...tls.getCACertificates("system")];
-  tls.setDefaultCACertificates(trusted);
-
+async function findExtraRoot(host, bundled, trusted) {
   try {
     await getTopCertificate(host, bundled);
-    rmSync(OVERRIDE_FILE, { force: true });
     return null;
   } catch (error) {
     if (!/CERT|ISSUER|SIGNATURE/.test(error.code ?? "")) throw error;
@@ -53,10 +35,21 @@ export async function shareExtraCertificate(host) {
   const root = trusted
     .map((pem) => new X509Certificate(pem))
     .find((ca) => ca.subject === top.issuer && top.verify(ca.publicKey));
-  if (!root) throw new Error(`No trusted root certificate found for ${host}.`);
+  if (!root) throw new Error(`No trusted root certificate for ${host}.`);
+  return root.toString();
+}
 
-  mkdirSync(CA_FOLDER, { recursive: true });
-  writeFileSync(`${CA_FOLDER}/ca.pem`, root.toString());
-  writeFileSync(OVERRIDE_FILE, OVERRIDE);
-  return root.subject.match(/CN=(.*)/)?.[1] ?? root.subject;
+// Returns true if n8n has to start again to pick up a new certificate. Never
+// removes one: some antivirus programs only inspect part of the traffic.
+export async function saveExtraCertificate(host) {
+  const bundled = tls.getCACertificates("bundled");
+  const trusted = [...bundled, ...tls.getCACertificates("system")];
+  tls.setDefaultCACertificates(trusted);
+
+  const found = (await findExtraRoot(host, bundled, trusted)) ?? "";
+  const saved = existsSync(FILE) ? readFileSync(FILE, "utf8") : null;
+  if (saved?.includes(found)) return false;
+  mkdirSync(FOLDER, { recursive: true });
+  writeFileSync(FILE, (saved ?? "") + found);
+  return found !== "";
 }

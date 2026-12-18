@@ -24,12 +24,13 @@ Nothing limits how often someone can call a function. I would use the Convex rat
 - `tools.listPublic`: needs no sign-in, so it needs a limit at the edge, such as the Vercel firewall.
 - The n8n webhook: per IP address at the gateway. Bad signatures are refused, but each one still costs a workflow run.
 
-### Real notifications
+### Email
 
-Sending is a mock that writes to an n8n data table. To send real email:
+Email goes out through a Gmail account, which has a daily limit and shows a personal-looking sender. Before real use:
 
-- Add an email provider (Resend, Postmark or SES) with SPF, DKIM and DMARC set up for the domain.
-- n8n only gets a first name today, on purpose. Instead of adding email addresses to the payload, I would let n8n ask Convex for the address through a signed request just before sending, and keep it out of n8n's saved executions.
+- Switch to an email provider (Resend, Postmark or SES) with SPF, DKIM and DMARC set up for the domain.
+- Email overdue reminders too. They are only written to n8n's log table today.
+- Failed runs are saved in n8n with the recipient's address, to help find the cause. I would let n8n ask Convex for the address through a signed request just before sending, and delete failed runs after a few days.
 - Pass our idempotency key on to the provider. If n8n crashes after sending but before logging, the retry would otherwise send a second email.
 - Add unsubscribe links and handle bounces.
 
