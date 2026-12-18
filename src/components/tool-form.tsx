@@ -3,7 +3,7 @@
 import { api } from "@convex/_generated/api";
 import type { Doc } from "@convex/_generated/dataModel";
 import { useMutation } from "convex/react";
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import {
   CATEGORIES,
   CATEGORY_LABELS,
@@ -11,12 +11,14 @@ import {
   CONDITION_LABELS,
 } from "@/lib/labels";
 import { useSubmit } from "@/lib/use-submit";
+import { IconPicker } from "./icon-picker";
 import { Modal } from "./modal";
+import { CATEGORY_ICON } from "./tool-icon";
 import { Button, ErrorText, Field, inputClass } from "./ui";
 
 type Tool = Pick<
   Doc<"tools">,
-  "_id" | "name" | "category" | "condition" | "description"
+  "_id" | "name" | "category" | "icon" | "condition" | "description"
 >;
 
 export function ToolForm({
@@ -29,13 +31,17 @@ export function ToolForm({
   const create = useMutation(api.tools.create);
   const update = useMutation(api.tools.update);
   const { submit, pending, error } = useSubmit();
+  const [category, setCategory] = useState(tool?.category ?? CATEGORIES[0]);
+  const [pickedIcon, setPickedIcon] = useState(tool?.icon);
+  const icon = pickedIcon ?? CATEGORY_ICON[category];
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const input = {
       name: String(form.get("name")),
-      category: form.get("category") as Tool["category"],
+      category,
+      icon,
       condition: form.get("condition") as Tool["condition"],
       description: String(form.get("description")),
     };
@@ -59,8 +65,10 @@ export function ToolForm({
         </Field>
         <Field label="Category">
           <select
-            name="category"
-            defaultValue={tool?.category}
+            value={category}
+            onChange={(event) =>
+              setCategory(event.target.value as Tool["category"])
+            }
             className={inputClass}
           >
             {CATEGORIES.map((value) => (
@@ -70,6 +78,11 @@ export function ToolForm({
             ))}
           </select>
         </Field>
+        <IconPicker
+          category={category}
+          value={icon}
+          onChange={setPickedIcon}
+        />
         <Field label="Condition">
           <select
             name="condition"

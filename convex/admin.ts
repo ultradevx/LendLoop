@@ -61,6 +61,7 @@ export const listLoans = query({
           _id: loan._id,
           toolName: tool?.name ?? "Removed tool",
           category: tool?.category ?? "other",
+          icon: tool?.icon,
           ownerName: owner?.name ?? "Neighbor",
           borrowerName: borrower?.name ?? "Neighbor",
           startDate: loan.startDate,

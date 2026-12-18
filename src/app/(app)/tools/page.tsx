@@ -88,6 +88,7 @@ export default function BrowseTools() {
               <div className="flex items-start justify-between gap-3">
                 <ToolTile
                   category={tool.category}
+                  icon={tool.icon}
                   isOut={!tool.isAvailable}
                 />
                 <AvailabilityBadge isAvailable={tool.isAvailable} />

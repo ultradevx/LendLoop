@@ -34,7 +34,11 @@ function ListingRow({ tool, onEdit }: { tool: Tool; onEdit: () => void }) {
 
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-5 gap-y-4 py-5">
-      <ToolTile category={tool.category} isOut={!tool.isAvailable} />
+      <ToolTile
+        category={tool.category}
+        icon={tool.icon}
+        isOut={!tool.isAvailable}
+      />
       <div className="min-w-0 flex-1 basis-48">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="min-w-0 font-semibold break-words">{tool.name}</h2>

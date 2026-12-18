@@ -4,6 +4,8 @@
 
 **Live demo:** https://lend-loop-beta.vercel.app
 
+To try it, sign in as `neighbor+clerk_test@example.com` with the code `424242`. For a second person, sign up with any other address that contains `+clerk_test` and use the same code. These are Clerk test addresses, so no email is sent.
+
 A neighborhood tool-lending board. Neighbors list their tools, request each other's for a range of dates, and approve or decline. n8n sends the notifications and reminds people when a tool is overdue.
 
 Built with Next.js (App Router), TypeScript, Clerk, Convex, n8n and Tailwind CSS.

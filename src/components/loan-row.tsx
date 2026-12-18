@@ -4,7 +4,7 @@ import type { Doc } from "@convex/_generated/dataModel";
 import type { ComponentProps, ReactNode } from "react";
 import { formatRange, relativeDay, useToday } from "@/lib/dates";
 import { LoanActivity } from "./automation";
-import { ToolTile } from "./tool-icon";
+import { ToolTile, type Icon } from "./tool-icon";
 import { Badge, List, type BadgeTone } from "./ui";
 
 type LoanStatus = Doc<"loans">["status"];
@@ -52,6 +52,7 @@ export function LoanRow({
   loan: {
     toolName: string;
     category: Doc<"tools">["category"];
+    icon?: Icon;
     startDate: string;
     endDate: string;
     status: LoanStatus;
@@ -70,7 +71,7 @@ export function LoanRow({
 
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 py-4">
-      <ToolTile category={loan.category} isOut={isOut} />
+      <ToolTile category={loan.category} icon={loan.icon} isOut={isOut} />
       <div className="min-w-0 flex-1 basis-48">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="min-w-0 font-semibold break-words">{loan.toolName}</h3>

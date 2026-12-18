@@ -8,7 +8,11 @@ import { requireOwner, requireUser } from "./lib/auth";
 import { assertCalendarDay } from "./lib/dates";
 import { appError } from "./lib/errors";
 import { getListedTool, isAvailable, removeTool } from "./lib/tools";
-import { categoryValidator, conditionValidator } from "./schema";
+import {
+  categoryValidator,
+  conditionValidator,
+  iconValidator,
+} from "./schema";
 
 const MAX_NAME = 80;
 const MAX_DESCRIPTION = 500;
@@ -16,6 +20,7 @@ const MAX_DESCRIPTION = 500;
 const toolInput = {
   name: v.string(),
   category: categoryValidator,
+  icon: v.optional(iconValidator),
   condition: conditionValidator,
   description: v.string(),
 };
@@ -88,6 +93,7 @@ export const list = query({
           _id: tool._id,
           name: tool.name,
           category: tool.category,
+          icon: tool.icon,
           condition: tool.condition,
           description: tool.description,
           isAvailable: await isAvailable(ctx, tool._id, args.today),
@@ -120,6 +126,7 @@ export const listMine = query({
         _id: tool._id,
         name: tool.name,
         category: tool.category,
+        icon: tool.icon,
         condition: tool.condition,
         description: tool.description,
         isAvailable: await isAvailable(ctx, tool._id, args.today),

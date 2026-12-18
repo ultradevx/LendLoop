@@ -11,6 +11,33 @@ export const categoryValidator = v.union(
   v.literal("other"),
 );
 
+export const iconValidator = v.union(
+  v.literal("drill"),
+  v.literal("saw"),
+  v.literal("sander"),
+  v.literal("hammer"),
+  v.literal("wrench"),
+  v.literal("screwdriver"),
+  v.literal("paint_roller"),
+  v.literal("ladder"),
+  v.literal("toolbox"),
+  v.literal("trowel"),
+  v.literal("shovel"),
+  v.literal("rake"),
+  v.literal("mower"),
+  v.literal("hedge_trimmer"),
+  v.literal("watering_can"),
+  v.literal("wheelbarrow"),
+  v.literal("pot"),
+  v.literal("mixer"),
+  v.literal("blender"),
+  v.literal("tent"),
+  v.literal("stove"),
+  v.literal("lantern"),
+  v.literal("backpack"),
+  v.literal("cooler"),
+);
+
 export const conditionValidator = v.union(
   v.literal("new"),
   v.literal("good"),
@@ -59,6 +86,8 @@ export default defineSchema({
     ownerId: v.id("users"),
     name: v.string(),
     category: categoryValidator,
+    // Falls back to the category's icon
+    icon: v.optional(iconValidator),
     condition: conditionValidator,
     description: v.string(),
     status: v.union(v.literal("listed"), v.literal("removed")),

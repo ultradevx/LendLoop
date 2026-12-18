@@ -200,6 +200,24 @@ describe("borrowing", () => {
   });
 });
 
+test("a tool keeps its icon, which the public list leaves out", async () => {
+  const { t, signIn, onlyTool } = setup();
+  const ana = await signIn("Ana");
+  await ana.mutation(api.tools.create, { ...drill, icon: "saw" });
+  const toolId = (await onlyTool())._id;
+  const mine = () => ana.query(api.tools.listMine, { today: TODAY });
+  expect(await mine()).toMatchObject([{ icon: "saw" }]);
+
+  await ana.mutation(api.tools.update, { toolId, ...drill, icon: "sander" });
+  expect(await mine()).toMatchObject([{ icon: "sander" }]);
+
+  const { page } = await t.query(api.tools.listPublic, {
+    paginationOpts: firstPage,
+    today: TODAY,
+  });
+  expect(page).toEqual([{ name: drill.name, category: drill.category }]);
+});
+
 describe("deciding on requests", () => {
   test("only the tool's owner can approve, decline or mark returned", async () => {
     const { ana, bob, cy, ask, latestLoan } = await neighborhood();

@@ -1,4 +1,4 @@
-import { CATEGORY_TEXT, ToolIcon } from "./tool-icon";
+import { CATEGORY_ICON, CATEGORY_TEXT, ToolIcon } from "./tool-icon";
 import { Badge } from "./ui";
 
 const TOOLS = [
@@ -25,7 +25,7 @@ export function HeroBoard() {
               style={{ animationDelay: `${index * 90}ms` }}
             >
               <ToolIcon
-                category={category}
+                icon={CATEGORY_ICON[category]}
                 isOut={isOut}
                 className={`size-16 sm:size-20 ${isOut ? "text-muted" : CATEGORY_TEXT[category]}`}
               />

@@ -124,7 +124,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-line-strong px-6 py-14 text-center text-muted">
-      <ToolIcon category="other" isOut className="size-14 text-faint" />
+      <ToolIcon icon="hammer" isOut className="size-14 text-faint" />
       <p>{children}</p>
       {action}
     </div>
