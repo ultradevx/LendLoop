@@ -7,6 +7,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { saveExtraCertificate } from "./extra-ca.mjs";
 
 const PLACEHOLDER_URL = "https://your-deployment.convex.site";
+const PLACEHOLDER_SITE = "https://your-site.example.com";
 const PLACEHOLDER_SENDER = "lendloop@example.com";
 
 // In publishing order: the last two depend on the first two.
@@ -98,6 +99,10 @@ function importWorkflows(convexUrl) {
     return JSON.parse(
       json
         .replaceAll(PLACEHOLDER_URL, convexUrl)
+        .replaceAll(
+          PLACEHOLDER_SITE,
+          process.env.SITE_URL || "http://localhost:3000",
+        )
         .replaceAll(
           PLACEHOLDER_SENDER,
           process.env.SMTP_USER || PLACEHOLDER_SENDER,

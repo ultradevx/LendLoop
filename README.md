@@ -135,7 +135,8 @@ Without an email login, n8n only writes each message to the `notification_log` t
 
 1. Create an app password at https://myaccount.google.com/apppasswords.
 2. Add `SMTP_USER` (the Gmail address) and `SMTP_PASSWORD` (the app password) to `.env.local`. For another provider, also set `SMTP_HOST`. It must accept TLS on port 465.
-3. Run `npm run n8n` again.
+3. Set `SITE_URL` to the address of the app, such as `https://lend-loop-beta.vercel.app`, so the buttons in the emails open it.
+4. Run `npm run n8n` again.
 
 Lenders get an email for a new request. Borrowers get one when a request is approved or declined, or a tool is marked as returned. Recipients see the sending address, so a separate account is a good idea. Sample neighbors and the demo account have made-up addresses, so they never get email.
 
@@ -149,7 +150,7 @@ The app also works without n8n. The bell still shows requests, answers and retur
 3. Import the four files from `n8n/workflows` and select those credentials in the **Crypto** nodes.
 4. In **Call Convex**, replace `https://your-deployment.convex.site` with your `NEXT_PUBLIC_CONVEX_SITE_URL`.
 5. Publish **Call Convex** and **Workflow errors** first, then the other two.
-6. For email, create an **SMTP** credential called "LendLoop: email", select it in **Send email**, set your address as the sender there, and set `EMAIL_NOTIFICATIONS` to `on` on Convex.
+6. For email, create an **SMTP** credential called "LendLoop: email", select it in **Send email**, set your address as the sender there, replace `https://your-site.example.com` in **Write message**, and set `EMAIL_NOTIFICATIONS` to `on` on Convex.
 7. Set `N8N_WEBHOOK_URL` on Convex to the public address followed by `/webhook/loan-events`.
 
 </details>
@@ -167,6 +168,7 @@ In `.env.local`, which is git-ignored:
 | `NEXT_PUBLIC_CONVEX_SITE_URL` | No | Where n8n reaches Convex |
 | `SMTP_USER` | No | Optional: the address that sends email |
 | `SMTP_PASSWORD` | **Yes** | Optional: its app password |
+| `SITE_URL` | No | Optional: where links in emails go, `http://localhost:3000` by default |
 | `SMTP_HOST` | No | Optional: the mail server, `smtp.gmail.com` by default |
 
 On the Convex deployment, set with `npx convex env set`:
