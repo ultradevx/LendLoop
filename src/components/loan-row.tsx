@@ -94,7 +94,7 @@ export function LoanRow({
           </p>
         )}
         {note ? (
-          <div className="mt-1 text-sm">{note}</div>
+          <div className="mt-1 text-sm text-warning">{note}</div>
         ) : (
           <LoanActivity activity={loan.activity} />
         )}

@@ -30,6 +30,8 @@
   --color-good-hover: light-dark(var(--color-emerald-200), var(--color-emerald-800));
   --color-good-ink: light-dark(var(--color-emerald-900), var(--color-emerald-100));
 
+  --color-warning: light-dark(var(--color-amber-800), var(--color-amber-400));
+
   --color-danger: light-dark(var(--color-red-700), var(--color-red-400));
   --color-danger-soft: light-dark(var(--color-red-50), var(--color-red-950));
   --color-danger-line: light-dark(var(--color-red-200), var(--color-red-900));
