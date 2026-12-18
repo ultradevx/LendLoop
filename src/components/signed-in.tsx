@@ -12,7 +12,6 @@ import { useEffect, useState, type ReactNode } from "react";
 import { SignInCta } from "./sign-in-cta";
 import { Notice } from "./ui";
 
-/** Waits until Convex has a user record, so pages inside can query right away. */
 function SyncedUser({ children }: { children: ReactNode }) {
   const sync = useMutation(api.users.sync);
   const me = useQuery(api.users.me);
@@ -32,10 +31,7 @@ function SyncedUser({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * Shows pages only to signed-in users. This is for usability; the Convex
- * functions behind each page do their own checks.
- */
+// For usability only: the Convex functions do their own checks.
 export function SignedIn({ children }: { children: ReactNode }) {
   return (
     <>

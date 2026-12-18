@@ -32,8 +32,6 @@ export const request = mutation({
       throw appError("INVALID", "The start date can't be in the past.");
     }
 
-    // Other people may ask for the same dates; the owner picks one. Only an
-    // approved loan blocks a new request.
     await assertNoApprovedOverlap(ctx, toolId, { startDate, endDate });
 
     const pending = await ctx.db
@@ -67,7 +65,6 @@ export const request = mutation({
   },
 });
 
-/** Loads a loan for its owner and checks it is in the status the action needs. */
 async function getOwnedLoan(
   ctx: MutationCtx,
   loanId: Id<"loans">,
@@ -92,7 +89,7 @@ export const approve = mutation({
     if (loan.endDate < earliestToday(Date.now())) {
       throw appError("INVALID", "These dates have already passed.");
     }
-    // Checked again here: another request may have been approved since this one.
+    // Another request may have been approved since this one was made
     await assertNoApprovedOverlap(ctx, loan.toolId, loan);
     await setLoanStatus(ctx, loanId, "approved");
     return null;
@@ -109,7 +106,6 @@ export const decline = mutation({
   },
 });
 
-/** Owner only: a borrower must not be able to clear their own overdue loan. */
 export const markReturned = mutation({
   args: { loanId: v.id("loans") },
   returns: v.null(),
@@ -138,7 +134,6 @@ async function toLoanView(
   };
 }
 
-/** "My requests": loans where the caller is the borrower. */
 export const listMine = query({
   args: {},
   handler: async (ctx) => {
@@ -154,7 +149,6 @@ export const listMine = query({
   },
 });
 
-/** "Incoming requests": loans of the caller's own tools. */
 export const listIncoming = query({
   args: {},
   handler: async (ctx) => {

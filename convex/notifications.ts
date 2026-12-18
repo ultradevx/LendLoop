@@ -5,30 +5,17 @@ import { isNotification } from "./lib/automation";
 import { sign, SIGNATURE_HEADER, TIMESTAMP_HEADER } from "./lib/hmac";
 import { automationTypeValidator } from "./schema";
 
-/*
- * Outbound notifications, Convex -> n8n.
- *
- * deliver -> beginAttempt -> signed POST -> finishAttempt -> done, or retry.
- */
-
 const MINUTE = 60 * 1000;
 
-/** Wait before attempts 2, 3, 4 and 5. After that the event is failed. */
 const RETRY_DELAYS = [10 * 1000, MINUTE, 5 * MINUTE, 15 * MINUTE];
 const MAX_ATTEMPTS = RETRY_DELAYS.length + 1;
 
-/** Longer than any retry delay, so the sweep never competes with a retry. */
 const STUCK_AFTER = 30 * MINUTE;
 
 const TIMEOUT = 10 * 1000;
 
-/** The name n8n must expect as the signature's target. */
 const TARGET = "loan-events";
 
-/**
- * Everything n8n gets. First name only, no email, and nothing about the other
- * person: just enough to write "Hi Ana, someone asked for your drill".
- */
 const payloadValidator = v.object({
   idempotencyKey: v.string(),
   type: automationTypeValidator,
@@ -42,10 +29,7 @@ const payloadValidator = v.object({
 });
 type Payload = Infer<typeof payloadValidator>;
 
-/**
- * Counts the attempt before sending. If the action then crashes, the attempt is
- * still on record and requeueStuck will find the event.
- */
+// Counts the attempt before sending, so a crash is still on record
 export const beginAttempt = internalMutation({
   args: { eventId: v.id("automationEvents") },
   returns: v.union(v.null(), payloadValidator),
@@ -55,7 +39,6 @@ export const beginAttempt = internalMutation({
 
     const loan = await ctx.db.get("loans", event.loanId);
     if (!loan) return null;
-    // Lenders hear about requests; borrowers hear about what happened to them.
     const role = event.type === "loan_requested" ? "lender" : "borrower";
     const [tool, recipient] = await Promise.all([
       ctx.db.get("tools", loan.toolId),
@@ -118,13 +101,12 @@ export const finishAttempt = internalMutation({
   },
 });
 
-/** Returns null on success, or a short reason that is safe to store. */
 async function post(payload: Payload): Promise<string | null> {
   const url = env.N8N_WEBHOOK_URL;
   if (!url) return "N8N_WEBHOOK_URL is not set";
 
   const body = JSON.stringify(payload);
-  // Signed again on every attempt, or a late retry would look like a replay.
+  // Signed on every attempt, or a late retry would be rejected as stale
   const timestamp = String(Math.floor(Date.now() / 1000));
   const signature = await sign(env.CONVEX_TO_N8N_SECRET, {
     timestamp,
@@ -167,10 +149,7 @@ export const deliver = internalAction({
   },
 });
 
-/**
- * Convex runs scheduled actions at most once, so one that crashes between
- * beginAttempt and finishAttempt is never retried. This picks those up.
- */
+// Scheduled actions run at most once. This picks up any that crashed.
 export const requeueStuck = internalMutation({
   args: {},
   returns: v.null(),

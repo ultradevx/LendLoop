@@ -5,7 +5,6 @@ import { Button } from "./ui";
 
 export const PAGE_SIZE = 30;
 
-/** Goes under a paginated list; shows nothing when there is no more to load. */
 export function LoadMore({
   status,
   loadMore,

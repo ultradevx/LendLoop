@@ -18,7 +18,6 @@ type Tool = Pick<
   "_id" | "name" | "category" | "condition" | "description"
 >;
 
-/** Adds a tool, or edits one when `tool` is given. */
 export function ToolForm({
   tool,
   onClose,
@@ -35,7 +34,6 @@ export function ToolForm({
     const form = new FormData(event.currentTarget);
     const input = {
       name: String(form.get("name")),
-      // The selects only offer these values, and Convex validates them again.
       category: form.get("category") as Tool["category"],
       condition: form.get("condition") as Tool["condition"],
       description: String(form.get("description")),

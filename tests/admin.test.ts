@@ -4,7 +4,6 @@ import { drill, expectCode, firstPage, setup, TODAY } from "./setup";
 
 const dates = { startDate: "2999-01-01", endDate: "2999-01-02" };
 
-/** Ana lends a drill, Bob has asked for it, Ada is an admin. */
 async function neighborhood() {
   const base = setup();
   const ana = await base.signIn("Ana");
@@ -18,7 +17,6 @@ async function neighborhood() {
 
 test("every admin function rejects visitors, users and demoted admins", async () => {
   const { t, ana, toolId, anaId } = await neighborhood();
-  // Stored as admin, but the current token no longer says so.
   const demoted = t.withIdentity({ subject: "ada", name: "Ada" });
 
   for (const [caller, code] of [
@@ -93,7 +91,6 @@ test("signing in again keeps the Trusted Lender badge", async () => {
     userId: anaId,
     isTrustedLender: true,
   });
-  // A role change makes sync rewrite the profile; the badge must survive it.
   await signIn("Ana", "admin");
   const ana = await t.run((ctx) => ctx.db.get("users", anaId));
   expect(ana).toMatchObject({ role: "admin", isTrustedLender: true });

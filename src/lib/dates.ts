@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 
-/** The user's own calendar day as "YYYY-MM-DD". */
 function localToday(): string {
   const now = new Date();
   const month = String(now.getMonth() + 1).padStart(2, "0");
@@ -10,7 +9,6 @@ function localToday(): string {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
-/** Today's date, updated if the page is left open past midnight. */
 export function useToday(): string {
   const [today, setToday] = useState(localToday);
   useEffect(() => {
@@ -20,7 +18,6 @@ export function useToday(): string {
   return today;
 }
 
-/** The current time, refreshed every minute, for "5 minutes ago" labels. */
 export function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {

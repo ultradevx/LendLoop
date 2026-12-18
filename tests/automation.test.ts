@@ -38,7 +38,6 @@ async function neighborhood() {
     await bob.mutation(api.loans.request, { toolId, startDate, endDate });
     return (await base.latestLoan())._id;
   }
-  /** Calls an endpoint the way n8n does. Options simulate bad callers. */
   async function call(
     path: string,
     body?: unknown,
@@ -86,7 +85,6 @@ describe("notifications to n8n", () => {
         Date.now(),
       ),
     ).toEqual({ ok: true });
-    // Exact match: any extra field, such as an email or last name, fails here.
     expect(JSON.parse(body)).toEqual({
       idempotencyKey: `${loanId}:loan_requested`,
       type: "loan_requested",
@@ -283,9 +281,7 @@ describe("endpoints for n8n", () => {
     ]);
     expect(await reminders()).toHaveLength(1);
 
-    // Already reminded today, so a second run has nothing to send...
     expect((await call("/n8n/overdue-loans")).json.borrowers).toEqual([]);
-    // ...but tomorrow the loan is due for another reminder.
     vi.setSystemTime(new Date("2026-06-26T09:00:00Z"));
     expect((await call("/n8n/overdue-loans")).json.borrowers).toHaveLength(1);
 
@@ -318,7 +314,6 @@ describe("endpoints for n8n", () => {
       reminder([loanId], { status: "done" }),
       reminder([loanId], { reminderDate: "2026-13-01" }),
       reminder([loanId], { status: "failed" }),
-      // Valid first id: the whole batch must be rolled back.
       reminder([loanId, "nonsense"]),
       reminder([loanId, (await onlyTool())._id]),
     ]) {

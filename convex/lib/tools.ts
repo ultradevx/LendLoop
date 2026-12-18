@@ -3,7 +3,6 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { appError } from "./errors";
 import { setLoanStatus } from "./loans";
 
-/** The tool if it is currently listed. Removed tools count as not found. */
 export async function getListedTool(
   ctx: QueryCtx | MutationCtx,
   toolId: Id<"tools">,
@@ -15,7 +14,6 @@ export async function getListedTool(
   return tool;
 }
 
-/** Available means no approved loan has started and is still out, even if overdue. */
 export async function isAvailable(
   ctx: QueryCtx | MutationCtx,
   toolId: Id<"tools">,
@@ -30,7 +28,6 @@ export async function isAvailable(
   return !approved.some((loan) => loan.startDate <= today);
 }
 
-/** Soft-deletes a tool and declines requests that can no longer be approved. */
 export async function removeTool(ctx: MutationCtx, tool: Doc<"tools">) {
   await ctx.db.patch("tools", tool._id, { status: "removed" });
   const pending = await ctx.db

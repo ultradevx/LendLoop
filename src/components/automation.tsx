@@ -41,7 +41,6 @@ function timeAgo(at: number, now: number): string {
   return relative.format(Math.round(hours / 24), "day");
 }
 
-/** One line per event, e.g. "Overdue reminder sent 2 days ago". */
 export function LoanActivity({
   activity,
 }: {

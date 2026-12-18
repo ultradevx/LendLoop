@@ -10,7 +10,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** Ana owns a drill; Bob and Cy are neighbors. */
 async function neighborhood() {
   const base = setup();
   const ana = await base.signIn("Ana");

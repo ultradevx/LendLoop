@@ -97,7 +97,6 @@ export default function BrowseTools() {
                   {tool.owner.isTrustedLender && <TrustedBadge />}
                 </div>
                 {!tool.isMine && (
-                  // Still offered while on loan: later dates may be free.
                   <Button
                     variant="secondary"
                     aria-label={`Request ${tool.name}`}

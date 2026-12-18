@@ -7,10 +7,7 @@ export type ErrorCode =
   | "INVALID"
   | "CONFLICT";
 
-/**
- * An error whose message is safe to show to the user. Convex hides the text of
- * ordinary errors from clients in production, but passes ConvexError data on.
- */
+// Convex hides ordinary error messages in production, but not ConvexError data.
 export function appError(code: ErrorCode, message: string) {
   return new ConvexError({ code, message });
 }

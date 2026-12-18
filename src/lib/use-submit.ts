@@ -11,7 +11,6 @@ function messageFrom(error: unknown): string {
   return "Something went wrong. Please try again.";
 }
 
-/** Runs an action, tracks whether it is in progress, and keeps its error message. */
 export function useSubmit() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);

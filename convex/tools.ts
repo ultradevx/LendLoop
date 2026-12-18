@@ -35,14 +35,7 @@ function cleanText(input: { name: string; description: string }) {
   return { name, description };
 }
 
-/**
- * The only query that works signed out. It returns name and category and nothing
- * else, not even an id. The `returns` validator enforces that: adding any other
- * field makes the query fail rather than leak.
- *
- * `today` comes from the client because Convex caches query results, so queries
- * must not read the clock. It only affects which tools count as available.
- */
+// The only public query. `returns` makes it fail if any other field is added.
 export const listPublic = query({
   args: { paginationOpts: paginationOptsValidator, today: v.string() },
   returns: paginationResultValidator(
@@ -99,7 +92,6 @@ export const list = query({
           description: tool.description,
           isAvailable: await isAvailable(ctx, tool._id, args.today),
           isMine: tool.ownerId === user._id,
-          // Name and badge only. Emails never leave the backend.
           owner: {
             name: owner?.name ?? "Neighbor",
             isTrustedLender: owner?.isTrustedLender ?? false,

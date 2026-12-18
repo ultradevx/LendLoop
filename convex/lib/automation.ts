@@ -20,11 +20,8 @@ export function isNotification(
   return Object.values<string>(NOTIFICATION_TYPE).includes(type);
 }
 
-/**
- * Convex has no unique indexes. Looking the key up and inserting in the same
- * mutation is equivalent: mutations are serializable, so two racing inserts of
- * one key can't both commit.
- */
+// Convex has no unique indexes, but mutations are serializable: looking up the
+// key and inserting in the same mutation can't create duplicates.
 export async function findByKey(ctx: MutationCtx, idempotencyKey: string) {
   return await ctx.db
     .query("automationEvents")
@@ -34,11 +31,7 @@ export async function findByKey(ctx: MutationCtx, idempotencyKey: string) {
     .unique();
 }
 
-/**
- * Queues a notification about a loan's new status. The event is written in the
- * same transaction as the status change, so neither can exist without the
- * other, and n8n being down never blocks a lender or borrower.
- */
+// Runs in the same transaction as the status change, so neither can be lost.
 export async function queueNotification(
   ctx: MutationCtx,
   loanId: Id<"loans">,
@@ -59,7 +52,6 @@ export async function queueNotification(
   await ctx.scheduler.runAfter(0, internal.notifications.deliver, { eventId });
 }
 
-/** The latest automation events for a loan, without internal error details. */
 export async function recentActivity(ctx: QueryCtx, loanId: Id<"loans">) {
   const events = await ctx.db
     .query("automationEvents")

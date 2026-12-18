@@ -5,19 +5,9 @@ import { findByKey } from "./lib/automation";
 import { assertCalendarDay } from "./lib/dates";
 import { appError } from "./lib/errors";
 
-/*
- * Data behind the n8n endpoints in http.ts. All internal: the only way in is
- * through a signed request.
- */
-
 const reminderKey = (loanId: Id<"loans">, reminderDate: string) =>
   `${loanId}:overdue:${reminderDate}`;
 
-/**
- * Overdue loans grouped by borrower, so each person gets one reminder however
- * many tools they have. Loans already reminded today are left out, which makes
- * it safe to run the workflow again after a partial failure.
- */
 export const listOverdue = internalQuery({
   args: { today: v.string(), reminderDate: v.string() },
   handler: async (ctx, { today, reminderDate }) => {
@@ -64,10 +54,6 @@ export const listOverdue = internalQuery({
   },
 });
 
-/**
- * Records one reminder per loan per day, however often n8n retries. A failed
- * reminder can later become sent, but a sent one never changes.
- */
 export const record = internalMutation({
   args: {
     reminderDate: v.string(),
@@ -111,7 +97,6 @@ export const record = internalMutation({
   },
 });
 
-/** Called by the n8n Error Workflow. One row per failed execution. */
 export const recordWorkflowError = internalMutation({
   args: {
     workflow: v.string(),

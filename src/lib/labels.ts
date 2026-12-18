@@ -3,7 +3,6 @@ import type { Doc } from "@convex/_generated/dataModel";
 type Category = Doc<"tools">["category"];
 type Condition = Doc<"tools">["condition"];
 
-// Record<...> makes TypeScript fail if the schema gains a value without a label.
 export const CATEGORY_LABELS: Record<Category, string> = {
   power_tools: "Power tools",
   garden: "Garden",

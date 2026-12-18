@@ -4,13 +4,6 @@ import { queueNotification } from "./automation";
 import { earliestToday, rangesOverlap } from "./dates";
 import { appError } from "./errors";
 
-/**
- * Throws if the tool is already promised to someone in this range.
- *
- * Safe under concurrency: Convex mutations are serializable transactions. If
- * two overlapping approvals race, both read this index range, so the second is
- * re-run, sees the first one's approval, and fails here.
- */
 export async function assertNoApprovedOverlap(
   ctx: MutationCtx,
   toolId: Id<"tools">,
@@ -26,7 +19,7 @@ export async function assertNoApprovedOverlap(
   const conflict = approved.some((loan) =>
     rangesOverlap(range, {
       startDate: loan.startDate,
-      // An overdue tool is still out, so it blocks up to today.
+      // An overdue tool is still out
       endDate: loan.endDate < today ? today : loan.endDate,
     }),
   );
@@ -35,7 +28,6 @@ export async function assertNoApprovedOverlap(
   }
 }
 
-/** The only place a loan's status changes, so no change can skip its notification. */
 export async function setLoanStatus(
   ctx: MutationCtx,
   loanId: Id<"loans">,

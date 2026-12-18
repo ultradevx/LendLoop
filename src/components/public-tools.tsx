@@ -23,7 +23,7 @@ export function PublicTools() {
     <div className="flex flex-col items-start gap-4">
       <ul className="w-full divide-y divide-stone-200 border-y border-stone-200">
         {results.map((tool, index) => (
-          // The public query returns no ids, so position is the only key.
+          // The public query returns no ids
           <li
             key={index}
             className="flex items-baseline justify-between gap-4 py-3"

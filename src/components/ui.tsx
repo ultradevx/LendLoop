@@ -86,7 +86,6 @@ export function PageHeader({
   );
 }
 
-/** Loading and empty states. */
 export function Notice({ children }: { children: ReactNode }) {
   return <p className="py-8 text-stone-600">{children}</p>;
 }
@@ -117,7 +116,6 @@ export function Field({
   );
 }
 
-/** Native dialog: focus handling and closing with Escape come from the browser. */
 export function Modal({
   title,
   onClose,

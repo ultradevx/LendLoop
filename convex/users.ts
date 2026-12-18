@@ -4,10 +4,7 @@ import { getCurrentUser, roleFromIdentity } from "./lib/auth";
 import { appError } from "./lib/errors";
 import { roleValidator } from "./schema";
 
-/**
- * Copies the signed-in Clerk identity into the users table. Takes no arguments
- * on purpose: name, email and role can only come from the verified token.
- */
+// No arguments: name, email and role only come from the verified token.
 export const sync = mutation({
   args: {},
   returns: v.null(),
@@ -17,7 +14,6 @@ export const sync = mutation({
       throw appError("UNAUTHENTICATED", "Please sign in to continue.");
     }
     const profile = {
-      // Never fall back to the email: names are visible to other users.
       name: identity.name?.trim() || "Neighbor",
       email: identity.email,
       role: roleFromIdentity(identity),
@@ -41,7 +37,6 @@ export const sync = mutation({
   },
 });
 
-/** The caller's own profile, or null if they are signed out or not synced yet. */
 export const me = query({
   args: {},
   returns: v.union(

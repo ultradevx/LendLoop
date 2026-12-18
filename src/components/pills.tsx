@@ -1,6 +1,5 @@
 "use client";
 
-/** A row of buttons where exactly one option is selected. */
 export function Pills<T extends string>({
   label,
   options,

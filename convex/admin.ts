@@ -7,9 +7,6 @@ import { isNotification, recentActivity } from "./lib/automation";
 import { appError } from "./lib/errors";
 import { getListedTool, removeTool as removeListedTool } from "./lib/tools";
 
-// Every function here starts with requireAdmin. Hiding the admin page from
-// other users is only a convenience.
-
 export const listLoans = query({
   args: { paginationOpts: paginationOptsValidator },
   handler: async (ctx, args) => {
@@ -41,10 +38,6 @@ export const listLoans = query({
   },
 });
 
-/**
- * The only place an email is shown to someone else: two people can share a
- * name, and an admin has to be sure who they are marking as trusted.
- */
 export const listUsers = query({
   args: { paginationOpts: paginationOptsValidator },
   handler: async (ctx, args) => {
@@ -97,7 +90,6 @@ export const setTrustedLender = mutation({
   },
 });
 
-/** The automation log, including failures, so nothing goes wrong silently. */
 export const listAutomationEvents = query({
   args: { paginationOpts: paginationOptsValidator },
   handler: async (ctx, args) => {
@@ -126,7 +118,6 @@ export const listAutomationEvents = query({
   },
 });
 
-/** Sends a failed notification again, for example after n8n was down. */
 export const retryNotification = mutation({
   args: { eventId: v.id("automationEvents") },
   returns: v.null(),

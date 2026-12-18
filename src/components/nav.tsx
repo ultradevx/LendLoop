@@ -27,7 +27,6 @@ export function Nav() {
         <div className="ml-auto flex h-8 items-center md:order-last">
           <UserButton />
         </div>
-        {/* On phones the links take their own row and scroll sideways. */}
         <nav
           aria-label="Main"
           className="flex w-full gap-6 overflow-x-auto md:w-auto"

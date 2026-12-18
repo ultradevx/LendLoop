@@ -2,14 +2,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation } from "./_generated/server";
 
-/*
- * Sample neighbors, tools and loans for trying the app out:
- *
- *   npx convex run seed:run
- *
- * Internal, so browsers can't call it. Nobody can sign in as these people: the
- * "seed|" prefix never matches a token identifier issued by Clerk.
- */
+// Sample data: npx convex run seed:run
 
 const PEOPLE = {
   ana: { name: "Ana Silva", isTrustedLender: true },
@@ -25,7 +18,7 @@ type ToolSeed = Pick<
 type LoanSeed = {
   tool: string;
   borrower: Person;
-  /** Days from today. */
+  // Days from today
   from: number;
   to: number;
   status: Doc<"loans">["status"];
@@ -70,7 +63,6 @@ const TOOLS: ToolSeed[] = [
 ];
 
 const LOANS: LoanSeed[] = [
-  // Overdue, for the reminder workflow.
   { tool: "Circular saw", borrower: "marcus", from: -10, to: -3, status: "approved" },
   { tool: "Four-person tent", borrower: "priya", from: -2, to: 4, status: "approved" },
   { tool: "Hedge trimmer", borrower: "priya", from: 3, to: 5, status: "pending" },

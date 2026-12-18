@@ -14,7 +14,6 @@ if (!convexUrl) {
 
 const convex = new ConvexReactClient(convexUrl);
 
-/** Sends the Clerk session token with every Convex request. */
 export function ConvexClientProvider({ children }: { children: ReactNode }) {
   return (
     <ConvexProviderWithClerk client={convex} useAuth={useAuth}>

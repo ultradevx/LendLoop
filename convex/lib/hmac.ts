@@ -1,16 +1,4 @@
-/*
- * Request signing shared by both directions (Convex -> n8n and n8n -> Convex).
- *
- *   signature = HMAC-SHA256(secret, `${timestamp}.${target}.${body}`)
- *
- * - timestamp: Unix seconds. Old requests are rejected, which limits replays.
- * - target: the endpoint the request is for, so a captured signature can't be
- *   reused on a different endpoint.
- * - body: the exact bytes sent, so any change breaks the signature.
- *
- * Each direction has its own secret. A leak on one side doesn't allow forging
- * requests in the other, and a request can't be reflected back to its sender.
- */
+// signature = HMAC-SHA256(secret, `${timestamp}.${target}.${body}`)
 
 export const TIMESTAMP_HEADER = "x-lendloop-timestamp";
 export const SIGNATURE_HEADER = "x-lendloop-signature";
@@ -23,7 +11,6 @@ type Message = { timestamp: string; target: string; body: string };
 const encoder = new TextEncoder();
 
 function importKey(secret: string, usage: "sign" | "verify") {
-  // An empty secret would make every signature forgeable.
   if (!secret) throw new Error("HMAC secret is empty");
   return crypto.subtle.importKey(
     "raw",
@@ -66,7 +53,6 @@ export async function verify(
   if (!hex || !timestamp || !/^\d{10}$/.test(timestamp)) {
     return { ok: false, reason: "malformed" };
   }
-  // Also rejects timestamps from the future, which could be stored for later.
   if (Math.abs(now / 1000 - Number(timestamp)) > MAX_AGE_SECONDS) {
     return { ok: false, reason: "stale" };
   }
@@ -74,8 +60,7 @@ export async function verify(
     parseInt(hex.slice(i * 2, i * 2 + 2), 16),
   );
   const key = await importKey(secret, "verify");
-  // The Web Crypto spec requires HMAC verify to compare in constant time, so
-  // response times don't reveal how much of a guessed signature was right.
+  // Compares in constant time
   const valid = await crypto.subtle.verify(
     "HMAC",
     key,

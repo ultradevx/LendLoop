@@ -5,18 +5,12 @@ import { env, httpAction, type ActionCtx } from "./_generated/server";
 import { earliestToday } from "./lib/dates";
 import { SIGNATURE_HEADER, TIMESTAMP_HEADER, verify } from "./lib/hmac";
 
-/*
- * Endpoints for n8n. Every route goes through `signed`, so there is no way to
- * reach the handlers without a fresh, valid signature.
- */
-
 class BadRequest extends Error {}
 
 type Handler = (ctx: ActionCtx, body: string) => Promise<unknown>;
 
 function signed(handler: Handler) {
   return httpAction(async (ctx, request) => {
-    // Verify the raw text, before parsing anything an attacker could control.
     const body = await request.text();
     const result = await verify(
       env.N8N_TO_CONVEX_SECRET,
@@ -29,7 +23,6 @@ function signed(handler: Handler) {
       Date.now(),
     );
     if (!result.ok) {
-      // The reason goes to the logs only; callers just learn "no".
       console.warn(`Rejected an n8n request: ${result.reason}`);
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -71,7 +64,6 @@ http.route({
     const now = Date.now();
     return await ctx.runQuery(internal.reminders.listOverdue, {
       today: earliestToday(now),
-      // One fixed calendar (UTC) decides what "already reminded today" means.
       reminderDate: new Date(now).toISOString().slice(0, 10),
     });
   }),

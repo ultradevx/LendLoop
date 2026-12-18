@@ -35,7 +35,6 @@ describe("requireAdmin", () => {
   test("rejects a demoted admin before they sync again", async () => {
     const { t, signIn } = setup();
     await signIn("Ada", "admin");
-    // Same person, stored role still admin, but a new token without the claim.
     const demoted = t.withIdentity({ subject: "ada", name: "Ada" });
     expect((await demoted.run((ctx) => requireUser(ctx))).role).toBe("admin");
     await expectCode(demoted.run((ctx) => requireAdmin(ctx)), "FORBIDDEN");

@@ -22,7 +22,6 @@ export const drill = {
 export function setup() {
   const t = convexTest(schema, modules);
 
-  /** Signs someone in the way the app does: a verified identity, then a sync. */
   async function signIn(name: string, role?: string) {
     const as = t.withIdentity({
       subject: name.toLowerCase(),
@@ -51,7 +50,6 @@ export function setup() {
   return { t, signIn, onlyTool, latestLoan };
 }
 
-/** Asserts on the error code, so a test can't pass because of some other failure. */
 export async function expectCode(promise: Promise<unknown>, code: string) {
   const error = await promise.then(
     () => null,
