@@ -153,6 +153,7 @@ async function toLoanView(
   const otherParty = await ctx.db.get("users", otherPartyId);
   return {
     _id: loan._id,
+    toolId: loan.toolId,
     toolName: tool?.name ?? "Removed tool",
     category: tool?.category ?? "other",
     icon: tool?.icon,

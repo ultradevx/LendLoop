@@ -47,6 +47,7 @@ export function LoanSections<T extends { status: LoanStatus }>({
 export function LoanRow({
   loan,
   person,
+  note,
   children,
 }: {
   loan: {
@@ -59,6 +60,7 @@ export function LoanRow({
     activity: ComponentProps<typeof LoanActivity>["activity"];
   };
   person: string;
+  note?: ReactNode;
   children?: ReactNode;
 }) {
   const today = useToday();
@@ -91,7 +93,11 @@ export function LoanRow({
                 : `Starts ${relativeDay(loan.startDate, today)}`}
           </p>
         )}
-        <LoanActivity activity={loan.activity} />
+        {note ? (
+          <div className="mt-1 text-sm">{note}</div>
+        ) : (
+          <LoanActivity activity={loan.activity} />
+        )}
       </div>
       {children}
     </li>
