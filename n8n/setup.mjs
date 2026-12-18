@@ -89,8 +89,8 @@ function importWorkflows(convexUrl) {
   }
 }
 
-async function waitFor(what, check) {
-  const deadline = Date.now() + 120_000;
+async function waitFor(what, check, minutes = 2) {
+  const deadline = Date.now() + minutes * 60_000;
   while (Date.now() < deadline) {
     const value = await check();
     if (value) return value;
@@ -135,7 +135,8 @@ importWorkflows(
 console.log("Waiting for the tunnel...");
 const host = await waitFor("the tunnel", getTunnelHost);
 const webhookUrl = `https://${host}/webhook/loan-events`;
-await waitFor("the webhook", () => rejectsUnsignedCalls(webhookUrl));
+console.log("Waiting for Cloudflare to publish the address (up to 15 minutes)...");
+await waitFor("the webhook", () => rejectsUnsignedCalls(webhookUrl), 15);
 setConvexEnv("N8N_WEBHOOK_URL", webhookUrl);
 
 console.log(`

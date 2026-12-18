@@ -4,7 +4,7 @@
 
 **Live demo:** https://lend-loop-beta.vercel.app
 
-To try it, sign in as `neighbor+clerk_test@example.com` with the code `424242`. For a second person, sign up with any other address that contains `+clerk_test` and use the same code. These are Clerk test addresses, so no email is sent.
+To try it, click **Use the demo account** on the home page, or sign in as `neighbor+clerk_test@example.com` with the code `424242`. For a second person, sign up with any other address that contains `+clerk_test` and use the same code. These are Clerk test addresses, so no email is sent.
 
 A neighborhood tool-lending board. Neighbors list their tools, request each other's for a range of dates, and approve or decline. n8n sends the notifications and reminds people when a tool is overdue.
 
@@ -124,7 +124,7 @@ npm run n8n
 
 This starts n8n, a gateway and a free Cloudflare tunnel, loads the credentials and workflows, and gives Convex the webhook address. Then open http://localhost:5678 and create the owner account.
 
-- **Run it again after every restart.** The tunnel gets a new address each time.
+- **Run it again after every restart.** The tunnel gets a new address each time. It usually works within seconds, but Cloudflare can take several minutes to publish it.
 - It replaces the workflows in n8n with the files in `n8n/workflows`. To keep a change made in the editor, download the workflow and save it there first.
 - Reminders go out at 09:00 UTC. For another time zone, set `TIMEZONE`, for example `TIMEZONE=Europe/Berlin`, in a `.env` file.
 - To see a reminder right away, open **LendLoop: Overdue reminders** and click **Execute**. Sent messages are in the `notification_log` data table.

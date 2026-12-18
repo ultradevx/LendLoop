@@ -1,3 +1,4 @@
+import { DemoSignIn } from "@/components/demo-sign-in";
 import { HeroBoard } from "@/components/hero-board";
 import { HomeActions } from "@/components/home-actions";
 import { HowItWorks } from "@/components/how-it-works";
@@ -57,6 +58,7 @@ export default function Home() {
                 See the tools
               </a>
             </div>
+            <DemoSignIn />
           </div>
           <HeroBoard />
         </section>
