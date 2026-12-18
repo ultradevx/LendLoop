@@ -34,6 +34,10 @@ yarn-error.log*
 .env*
 !.env.example
 
+# written by n8n/extra-ca.mjs for this computer only
+/docker-compose.override.yml
+/n8n/.extra-ca/
+
 # local Convex and Clerk state
 .convex/
 .clerk/
