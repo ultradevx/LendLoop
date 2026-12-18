@@ -1,8 +1,8 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { internalMutation } from "./_generated/server";
+import { internalMutation, type MutationCtx } from "./_generated/server";
 
-// Sample data: npx convex run seed:run
+const DAY = 24 * 60 * 60 * 1000;
 
 const PEOPLE = {
   ana: { name: "Ana Silva", isTrustedLender: true },
@@ -15,16 +15,65 @@ type ToolSeed = Pick<
   Doc<"tools">,
   "name" | "category" | "condition" | "description"
 > & { owner: Person };
-type LoanSeed = {
-  tool: string;
-  borrower: Person;
-  // Days from today
-  from: number;
-  to: number;
-  status: Doc<"loans">["status"];
-};
 
+// The last one is listed first in the app
 const TOOLS: ToolSeed[] = [
+  {
+    owner: "priya",
+    name: "Socket set",
+    category: "other",
+    condition: "good",
+    description: "94 pieces, 4 to 32 mm, in a carry case.",
+  },
+  {
+    owner: "marcus",
+    name: "Camping stove",
+    category: "camping",
+    condition: "good",
+    description: "Two burners. Gas canister not included.",
+  },
+  {
+    owner: "priya",
+    name: "Slow cooker",
+    category: "kitchen",
+    condition: "good",
+    description: "6 L, feeds eight. The pot is dishwasher safe.",
+  },
+  {
+    owner: "ana",
+    name: "Lawn mower",
+    category: "garden",
+    condition: "fair",
+    description: "Cordless, 37 cm cut. One charge covers a small garden.",
+  },
+  {
+    owner: "ana",
+    name: "Orbital sander",
+    category: "power_tools",
+    condition: "new",
+    description: "125 mm, with a dust bag and a pack of mixed sanding discs.",
+  },
+  {
+    owner: "priya",
+    name: "Folding ladder",
+    category: "other",
+    condition: "worn",
+    description: "Reaches 3 metres. Scuffed but steady.",
+  },
+  {
+    owner: "marcus",
+    name: "Four-person tent",
+    category: "camping",
+    condition: "good",
+    description: "Waterproof, with pegs and a groundsheet. Two people can pitch it.",
+  },
+  {
+    owner: "marcus",
+    name: "Stand mixer",
+    category: "kitchen",
+    condition: "new",
+    description: "4.8 L bowl with dough hook, whisk and paddle.",
+  },
   {
     owner: "ana",
     name: "Hedge trimmer",
@@ -40,85 +89,108 @@ const TOOLS: ToolSeed[] = [
     description: "190 mm blade with a guide rail. Please bring your own goggles.",
   },
   {
-    owner: "marcus",
-    name: "Four-person tent",
-    category: "camping",
-    condition: "fair",
-    description: "Waterproof, with a small patched hole near the door.",
-  },
-  {
-    owner: "marcus",
-    name: "Stand mixer",
-    category: "kitchen",
-    condition: "new",
-    description: "4.8 L bowl with dough hook, whisk and paddle.",
-  },
-  {
     owner: "priya",
-    name: "Folding ladder",
-    category: "other",
-    condition: "worn",
-    description: "Reaches 3 metres. Scuffed but steady.",
+    name: "Pressure washer",
+    category: "garden",
+    condition: "good",
+    description: "130 bar, for patios, bikes and cars. 8 m hose.",
+  },
+  {
+    owner: "marcus",
+    name: "Cordless drill",
+    category: "power_tools",
+    condition: "good",
+    description: "18 V with two batteries and a set of wood and masonry bits.",
   },
 ];
 
-const LOANS: LoanSeed[] = [
-  { tool: "Circular saw", borrower: "marcus", from: -10, to: -3, status: "approved" },
-  { tool: "Four-person tent", borrower: "priya", from: -2, to: 4, status: "approved" },
-  { tool: "Hedge trimmer", borrower: "priya", from: 3, to: 5, status: "pending" },
-  { tool: "Stand mixer", borrower: "ana", from: -20, to: -18, status: "returned" },
+// Finished loans only, so every tool starts out available
+const PAST_LOANS: {
+  tool: string;
+  borrower: Person;
+  startedDaysAgo: number;
+  returnedDaysAgo: number;
+}[] = [
+  { tool: "Stand mixer", borrower: "ana", startedDaysAgo: 30, returnedDaysAgo: 28 },
+  { tool: "Circular saw", borrower: "marcus", startedDaysAgo: 21, returnedDaysAgo: 17 },
+  { tool: "Folding ladder", borrower: "ana", startedDaysAgo: 9, returnedDaysAgo: 8 },
 ];
+
+async function addPerson(ctx: MutationCtx, key: Person) {
+  const tokenIdentifier = `seed|${key}`;
+  const existing = await ctx.db
+    .query("users")
+    .withIndex("by_token_identifier", (q) =>
+      q.eq("tokenIdentifier", tokenIdentifier),
+    )
+    .unique();
+  if (existing) return existing._id;
+  return await ctx.db.insert("users", {
+    ...PEOPLE[key],
+    tokenIdentifier,
+    email: `${key}@example.com`,
+    role: "user",
+  });
+}
+
+async function addSampleData(ctx: MutationCtx) {
+  const people: Record<Person, Id<"users">> = {
+    ana: await addPerson(ctx, "ana"),
+    marcus: await addPerson(ctx, "marcus"),
+    priya: await addPerson(ctx, "priya"),
+  };
+
+  const tools = new Map<string, { toolId: Id<"tools">; ownerId: Id<"users"> }>();
+  for (const { owner, ...tool } of TOOLS) {
+    const ownerId = people[owner];
+    const toolId = await ctx.db.insert("tools", {
+      ...tool,
+      ownerId,
+      status: "listed",
+    });
+    tools.set(tool.name, { toolId, ownerId });
+  }
+
+  for (const loan of PAST_LOANS) {
+    const tool = tools.get(loan.tool);
+    if (!tool) throw new Error(`Unknown sample tool: ${loan.tool}`);
+    const decidedAt = Date.now() - loan.startedDaysAgo * DAY;
+    const returnedAt = Date.now() - loan.returnedDaysAgo * DAY;
+    await ctx.db.insert("loans", {
+      ...tool,
+      borrowerId: people[loan.borrower],
+      startDate: new Date(decidedAt).toISOString().slice(0, 10),
+      endDate: new Date(returnedAt).toISOString().slice(0, 10),
+      status: "returned",
+      decidedAt,
+      returnedAt,
+    });
+  }
+  return `Added ${TOOLS.length} tools and ${PAST_LOANS.length} past loans.`;
+}
 
 export const run = internalMutation({
   args: {},
   returns: v.string(),
   handler: async (ctx) => {
-    const existing = await ctx.db
-      .query("users")
-      .withIndex("by_token_identifier", (q) =>
-        q.eq("tokenIdentifier", "seed|ana"),
-      )
-      .first();
-    if (existing) return "Sample data is already there. Nothing changed.";
-
-    const now = Date.now();
-    const day = (offset: number) =>
-      new Date(now + offset * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-
-    const userIds = {} as Record<Person, Id<"users">>;
-    for (const key of Object.keys(PEOPLE) as Person[]) {
-      userIds[key] = await ctx.db.insert("users", {
-        ...PEOPLE[key],
-        tokenIdentifier: `seed|${key}`,
-        email: `${key}@example.com`,
-        role: "user",
-      });
+    if (await ctx.db.query("tools").first()) {
+      return "There are already tools. Nothing changed.";
     }
+    return await addSampleData(ctx);
+  },
+});
 
-    const tools = new Map<string, { id: Id<"tools">; owner: Person }>();
-    for (const { owner, ...tool } of TOOLS) {
-      const id = await ctx.db.insert("tools", {
-        ...tool,
-        ownerId: userIds[owner],
-        status: "listed",
-      });
-      tools.set(tool.name, { id, owner });
+// Deletes everything except user accounts, then adds the sample data
+export const reset = internalMutation({
+  args: {},
+  returns: v.string(),
+  handler: async (ctx) => {
+    const tables = ["automationEvents", "notifications", "loans", "tools"] as const;
+    for (const table of tables) {
+      for (const doc of await ctx.db.query(table).collect()) {
+        await ctx.db.delete(table, doc._id);
+      }
     }
-
-    for (const loan of LOANS) {
-      const tool = tools.get(loan.tool);
-      if (!tool) throw new Error(`Unknown sample tool: ${loan.tool}`);
-      await ctx.db.insert("loans", {
-        toolId: tool.id,
-        ownerId: userIds[tool.owner],
-        borrowerId: userIds[loan.borrower],
-        startDate: day(loan.from),
-        endDate: day(loan.to),
-        status: loan.status,
-        ...(loan.status !== "pending" && { decidedAt: now }),
-        ...(loan.status === "returned" && { returnedAt: now }),
-      });
-    }
-    return `Added ${Object.keys(PEOPLE).length} people, ${TOOLS.length} tools and ${LOANS.length} loans.`;
+    return await addSampleData(ctx);
   },
 });

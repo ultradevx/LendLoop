@@ -10,8 +10,46 @@ import { requireOwner, requireUser } from "./lib/auth";
 import { queueNotification, recentActivity } from "./lib/automation";
 import { assertCalendarDay, earliestToday, rangesOverlap } from "./lib/dates";
 import { appError } from "./lib/errors";
-import { assertNoApprovedOverlap, setLoanStatus } from "./lib/loans";
+import {
+  assertNoApprovedOverlap,
+  getBookedRanges,
+  getRequestedRanges,
+  setLoanStatus,
+} from "./lib/loans";
 import { getListedTool } from "./lib/tools";
+
+export const bookedDates = query({
+  args: { toolId: v.id("tools"), today: v.string() },
+  returns: v.array(v.object({ startDate: v.string(), endDate: v.string() })),
+  handler: async (ctx, { toolId, today }) => {
+    await requireUser(ctx);
+    assertCalendarDay(today);
+    return await getBookedRanges(ctx, toolId, today);
+  },
+});
+
+export const requestedDates = query({
+  args: { toolId: v.id("tools") },
+  returns: v.array(v.object({ startDate: v.string(), endDate: v.string() })),
+  handler: async (ctx, { toolId }) => {
+    const user = await requireUser(ctx);
+    return await getRequestedRanges(ctx, toolId, user._id);
+  },
+});
+
+export const countPending = query({
+  args: {},
+  returns: v.number(),
+  handler: async (ctx) => {
+    const user = await requireUser(ctx);
+    const loans = await ctx.db
+      .query("loans")
+      .withIndex("by_owner", (q) => q.eq("ownerId", user._id))
+      .order("desc")
+      .take(100);
+    return loans.filter((loan) => loan.status === "pending").length;
+  },
+});
 
 export const request = mutation({
   args: { toolId: v.id("tools"), startDate: v.string(), endDate: v.string() },
@@ -34,18 +72,8 @@ export const request = mutation({
 
     await assertNoApprovedOverlap(ctx, toolId, { startDate, endDate });
 
-    const pending = await ctx.db
-      .query("loans")
-      .withIndex("by_tool_and_status", (q) =>
-        q.eq("toolId", toolId).eq("status", "pending"),
-      )
-      .collect();
-    const alreadyAsked = pending.some(
-      (loan) =>
-        loan.borrowerId === user._id &&
-        rangesOverlap(loan, { startDate, endDate }),
-    );
-    if (alreadyAsked) {
+    const requested = await getRequestedRanges(ctx, toolId, user._id);
+    if (requested.some((loan) => rangesOverlap(loan, { startDate, endDate }))) {
       throw appError(
         "CONFLICT",
         "You already have a pending request for those dates.",
@@ -126,6 +154,7 @@ async function toLoanView(
   return {
     _id: loan._id,
     toolName: tool?.name ?? "Removed tool",
+    category: tool?.category ?? "other",
     otherPartyName: otherParty?.name ?? "Neighbor",
     startDate: loan.startDate,
     endDate: loan.endDate,

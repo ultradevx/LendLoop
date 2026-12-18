@@ -19,7 +19,7 @@ export function Pills<T extends string>({
           type="button"
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          className="cursor-pointer rounded-full border border-stone-300 bg-white px-3.5 py-1.5 text-sm hover:border-stone-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 aria-pressed:border-emerald-700 aria-pressed:bg-emerald-700 aria-pressed:text-white"
+          className="cursor-pointer rounded-full border border-line-strong bg-surface px-3.5 py-1.5 text-sm hover:border-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-pressed:border-heading aria-pressed:bg-heading aria-pressed:text-page"
         >
           {option.label}
         </button>

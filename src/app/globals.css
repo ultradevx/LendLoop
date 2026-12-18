@@ -1,9 +1,81 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@theme {
+  --color-page: light-dark(var(--color-stone-50), var(--color-stone-950));
+  --color-surface: light-dark(var(--color-white), var(--color-stone-900));
+  --color-subtle: light-dark(var(--color-stone-100), var(--color-stone-800));
+  --color-line: light-dark(var(--color-stone-200), var(--color-stone-800));
+  --color-line-strong: light-dark(var(--color-stone-300), var(--color-stone-700));
+
+  --color-heading: light-dark(var(--color-emerald-950), var(--color-stone-50));
+  --color-ink: light-dark(var(--color-stone-900), var(--color-stone-100));
+  --color-muted: light-dark(var(--color-stone-600), var(--color-stone-400));
+  --color-faint: light-dark(var(--color-stone-400), var(--color-stone-600));
+
+  --color-accent: light-dark(var(--color-emerald-800), var(--color-emerald-700));
+  --color-accent-hover: light-dark(var(--color-emerald-900), var(--color-emerald-800));
+  --color-brand: light-dark(var(--color-emerald-700), var(--color-emerald-400));
+
+  --color-good: light-dark(var(--color-emerald-100), var(--color-emerald-900));
+  --color-good-hover: light-dark(var(--color-emerald-200), var(--color-emerald-800));
+  --color-good-ink: light-dark(var(--color-emerald-900), var(--color-emerald-100));
+
+  --color-danger: light-dark(var(--color-red-700), var(--color-red-400));
+  --color-danger-soft: light-dark(var(--color-red-50), var(--color-red-950));
+  --color-danger-line: light-dark(var(--color-red-200), var(--color-red-900));
+}
+
 @theme inline {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-schibsted-grotesk);
+  --animate-settle: settle 1s ease-out both;
+
+  @keyframes settle {
+    0% {
+      rotate: 12deg;
+    }
+    40% {
+      rotate: -7deg;
+    }
+    70% {
+      rotate: 3deg;
+    }
+  }
+}
+
+/* Tailwind sizes are in rem, so this scales the whole page on large screens */
+html {
+  @media (min-width: 1920px) {
+    font-size: 112.5%;
+  }
+  @media (min-width: 2400px) {
+    font-size: 125%;
+  }
 }
 
 body {
-  @apply bg-stone-50 font-sans text-stone-900;
+  @apply bg-page font-sans text-ink;
+}
+
+@utility page-width {
+  @apply mx-auto w-full max-w-5xl px-4 sm:px-6 2xl:max-w-7xl;
+}
+
+@utility pegboard {
+  background-color: var(--color-subtle);
+  background-image: radial-gradient(
+    circle,
+    var(--color-line-strong) 2px,
+    transparent 2.5px
+  );
+  background-size: 22px 22px;
 }

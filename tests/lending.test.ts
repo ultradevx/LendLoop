@@ -162,6 +162,37 @@ describe("borrowing", () => {
     await ask(cy, "2026-06-20", "2026-06-21");
   });
 
+  test("shows which dates are booked, but not by whom", async () => {
+    const { ana, bob, cy, toolId, ask } = await neighborhood();
+    const booked = (today: string) =>
+      cy.query(api.loans.bookedDates, { toolId, today });
+
+    const loanId = await ask(bob, "2026-06-15", "2026-06-17");
+    expect(await booked(TODAY)).toEqual([]);
+
+    await ana.mutation(api.loans.approve, { loanId });
+    const loan = { startDate: "2026-06-15", endDate: "2026-06-17" };
+    expect(await booked(TODAY)).toEqual([loan]);
+    expect(await booked("2026-06-20")).toEqual([
+      { ...loan, endDate: "2026-06-20" },
+    ]);
+
+    await ana.mutation(api.loans.markReturned, { loanId });
+    expect(await booked(TODAY)).toEqual([]);
+  });
+
+  test("shows people the dates they already asked for, and nobody else's", async () => {
+    const { ana, bob, cy, toolId, ask } = await neighborhood();
+    const loanId = await ask(bob, "2026-06-20", "2026-06-21");
+    expect(await bob.query(api.loans.requestedDates, { toolId })).toEqual([
+      { startDate: "2026-06-20", endDate: "2026-06-21" },
+    ]);
+    expect(await cy.query(api.loans.requestedDates, { toolId })).toEqual([]);
+
+    await ana.mutation(api.loans.decline, { loanId });
+    expect(await bob.query(api.loans.requestedDates, { toolId })).toEqual([]);
+  });
+
   test("rejects a duplicate pending request from the same person", async () => {
     const { bob, ask } = await neighborhood();
     await ask(bob, "2026-06-20", "2026-06-21");

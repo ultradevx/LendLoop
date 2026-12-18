@@ -26,12 +26,16 @@ export const loanStatusValidator = v.union(
   v.literal("returned"),
 );
 
-export const automationTypeValidator = v.union(
+export const notificationTypeValidator = v.union(
   v.literal("loan_requested"),
   v.literal("loan_approved"),
   v.literal("loan_declined"),
   v.literal("loan_returned"),
   v.literal("overdue_reminder"),
+);
+
+export const automationTypeValidator = v.union(
+  notificationTypeValidator,
   v.literal("workflow_error"),
 );
 
@@ -78,6 +82,16 @@ export default defineSchema({
     .index("by_borrower", ["borrowerId"])
     .index("by_owner", ["ownerId"])
     .index("by_status_and_end_date", ["status", "endDate"]),
+
+  // Shown in the app. automationEvents tracks what was sent through n8n.
+  notifications: defineTable({
+    userId: v.id("users"),
+    type: notificationTypeValidator,
+    loanId: v.id("loans"),
+    isRead: v.boolean(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_and_is_read", ["userId", "isRead"]),
 
   automationEvents: defineTable({
     type: automationTypeValidator,

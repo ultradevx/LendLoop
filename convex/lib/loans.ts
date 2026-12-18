@@ -1,29 +1,50 @@
 import type { Doc, Id } from "../_generated/dataModel";
-import type { MutationCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { queueNotification } from "./automation";
 import { earliestToday, rangesOverlap } from "./dates";
 import { appError } from "./errors";
 
-export async function assertNoApprovedOverlap(
-  ctx: MutationCtx,
+export async function getBookedRanges(
+  ctx: QueryCtx | MutationCtx,
   toolId: Id<"tools">,
-  range: { startDate: string; endDate: string },
+  today: string,
 ) {
-  const today = earliestToday(Date.now());
   const approved = await ctx.db
     .query("loans")
     .withIndex("by_tool_and_status", (q) =>
       q.eq("toolId", toolId).eq("status", "approved"),
     )
     .collect();
-  const conflict = approved.some((loan) =>
-    rangesOverlap(range, {
-      startDate: loan.startDate,
-      // An overdue tool is still out
-      endDate: loan.endDate < today ? today : loan.endDate,
-    }),
-  );
-  if (conflict) {
+  return approved.map(({ startDate, endDate }) => ({
+    startDate,
+    // An overdue tool is still out
+    endDate: endDate < today ? today : endDate,
+  }));
+}
+
+export async function getRequestedRanges(
+  ctx: QueryCtx | MutationCtx,
+  toolId: Id<"tools">,
+  borrowerId: Id<"users">,
+) {
+  const pending = await ctx.db
+    .query("loans")
+    .withIndex("by_tool_and_status", (q) =>
+      q.eq("toolId", toolId).eq("status", "pending"),
+    )
+    .collect();
+  return pending
+    .filter((loan) => loan.borrowerId === borrowerId)
+    .map(({ startDate, endDate }) => ({ startDate, endDate }));
+}
+
+export async function assertNoApprovedOverlap(
+  ctx: MutationCtx,
+  toolId: Id<"tools">,
+  range: { startDate: string; endDate: string },
+) {
+  const booked = await getBookedRanges(ctx, toolId, earliestToday(Date.now()));
+  if (booked.some((loan) => rangesOverlap(range, loan))) {
     throw appError("CONFLICT", "This tool is already on loan for those dates.");
   }
 }

@@ -31,6 +31,26 @@ export async function findByKey(ctx: MutationCtx, idempotencyKey: string) {
     .unique();
 }
 
+export function recipientId(
+  loan: Doc<"loans">,
+  type: Doc<"automationEvents">["type"],
+) {
+  return type === "loan_requested" ? loan.ownerId : loan.borrowerId;
+}
+
+export async function notifyInApp(
+  ctx: MutationCtx,
+  loan: Doc<"loans">,
+  type: Doc<"notifications">["type"],
+) {
+  await ctx.db.insert("notifications", {
+    userId: recipientId(loan, type),
+    type,
+    loanId: loan._id,
+    isRead: false,
+  });
+}
+
 // Runs in the same transaction as the status change, so neither can be lost.
 export async function queueNotification(
   ctx: MutationCtx,
@@ -40,6 +60,9 @@ export async function queueNotification(
   const type = NOTIFICATION_TYPE[status];
   const idempotencyKey = `${loanId}:${type}`;
   if (await findByKey(ctx, idempotencyKey)) return;
+
+  const loan = await ctx.db.get("loans", loanId);
+  if (loan) await notifyInApp(ctx, loan, type);
 
   const eventId = await ctx.db.insert("automationEvents", {
     type,

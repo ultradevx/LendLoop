@@ -2,9 +2,10 @@
 
 import type { Doc } from "@convex/_generated/dataModel";
 import type { ComponentProps, ReactNode } from "react";
-import { formatRange, useToday } from "@/lib/dates";
+import { formatRange, relativeDay, useToday } from "@/lib/dates";
 import { LoanActivity } from "./automation";
-import { Badge, type BadgeTone } from "./ui";
+import { ToolTile } from "./tool-icon";
+import { Badge, List, type BadgeTone } from "./ui";
 
 type LoanStatus = Doc<"loans">["status"];
 
@@ -15,6 +16,34 @@ const STATUS: Record<LoanStatus, { label: string; tone: BadgeTone }> = {
   returned: { label: "Returned", tone: "gray" },
 };
 
+const SECTIONS: { title: string; statuses: LoanStatus[] }[] = [
+  { title: "Waiting for an answer", statuses: ["pending"] },
+  { title: "Approved", statuses: ["approved"] },
+  { title: "Past", statuses: ["declined", "returned"] },
+];
+
+export function LoanSections<T extends { status: LoanStatus }>({
+  loans,
+  children,
+}: {
+  loans: T[];
+  children: (loan: T) => ReactNode;
+}) {
+  return SECTIONS.map(({ title, statuses }) => {
+    const matching = loans.filter((loan) => statuses.includes(loan.status));
+    if (matching.length === 0) return null;
+    return (
+      <section key={title} className="flex flex-col gap-3">
+        <h2 className="font-semibold">
+          {title}{" "}
+          <span className="font-normal text-muted">{matching.length}</span>
+        </h2>
+        <List>{matching.map(children)}</List>
+      </section>
+    );
+  });
+}
+
 export function LoanRow({
   loan,
   person,
@@ -22,6 +51,7 @@ export function LoanRow({
 }: {
   loan: {
     toolName: string;
+    category: Doc<"tools">["category"];
     startDate: string;
     endDate: string;
     status: LoanStatus;
@@ -31,21 +61,35 @@ export function LoanRow({
   children?: ReactNode;
 }) {
   const today = useToday();
-  const isOverdue = loan.status === "approved" && loan.endDate < today;
+  const isApproved = loan.status === "approved";
+  const isOut = isApproved && loan.startDate <= today;
+  const isOverdue = isApproved && loan.endDate < today;
   const { label, tone } = isOverdue
     ? { label: "Overdue", tone: "red" as const }
     : STATUS[loan.status];
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
-      <div className="min-w-0">
+    <li className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 py-4">
+      <ToolTile category={loan.category} isOut={isOut} />
+      <div className="min-w-0 flex-1 basis-48">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="min-w-0 font-medium break-words">{loan.toolName}</h2>
+          <h3 className="min-w-0 font-semibold break-words">{loan.toolName}</h3>
           <Badge tone={tone}>{label}</Badge>
         </div>
-        <p className="mt-1 text-sm break-words text-stone-600">
+        <p className="mt-1 text-sm break-words text-muted">
           {person} · {formatRange(loan.startDate, loan.endDate)}
         </p>
+        {isApproved && (
+          <p
+            className={`mt-1 text-sm font-medium ${isOverdue ? "text-danger" : ""}`}
+          >
+            {isOverdue
+              ? `Was due ${relativeDay(loan.endDate, today)}`
+              : isOut
+                ? `Due back ${relativeDay(loan.endDate, today)}`
+                : `Starts ${relativeDay(loan.startDate, today)}`}
+          </p>
+        )}
         <LoanActivity activity={loan.activity} />
       </div>
       {children}

@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery } from "./_generated/server";
-import { findByKey } from "./lib/automation";
+import { findByKey, notifyInApp } from "./lib/automation";
 import { assertCalendarDay } from "./lib/dates";
 import { appError } from "./lib/errors";
 
@@ -67,10 +67,9 @@ export const record = internalMutation({
     let recorded = 0;
     for (const rawId of loanIds) {
       const loanId = ctx.db.normalizeId("loans", rawId);
-      if (!loanId || !(await ctx.db.get("loans", loanId))) {
-        throw appError("INVALID", "Unknown loan.");
-      }
-      const idempotencyKey = reminderKey(loanId, reminderDate);
+      const loan = loanId && (await ctx.db.get("loans", loanId));
+      if (!loan) throw appError("INVALID", "Unknown loan.");
+      const idempotencyKey = reminderKey(loan._id, reminderDate);
       const existing = await findByKey(ctx, idempotencyKey);
       if (existing && (existing.status === "sent" || status === "failed")) {
         continue;
@@ -86,11 +85,12 @@ export const record = internalMutation({
       } else {
         await ctx.db.insert("automationEvents", {
           type: "overdue_reminder",
-          loanId,
+          loanId: loan._id,
           idempotencyKey,
           ...outcome,
         });
       }
+      if (status === "sent") await notifyInApp(ctx, loan, "overdue_reminder");
       recorded += 1;
     }
     return { recorded, duplicates: loanIds.length - recorded };

@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
 import { internal } from "./_generated/api";
 import { env, internalAction, internalMutation } from "./_generated/server";
-import { isNotification } from "./lib/automation";
+import { isNotification, recipientId } from "./lib/automation";
 import { sign, SIGNATURE_HEADER, TIMESTAMP_HEADER } from "./lib/hmac";
 import { automationTypeValidator } from "./schema";
 
@@ -42,7 +42,7 @@ export const beginAttempt = internalMutation({
     const role = event.type === "loan_requested" ? "lender" : "borrower";
     const [tool, recipient] = await Promise.all([
       ctx.db.get("tools", loan.toolId),
-      ctx.db.get("users", role === "lender" ? loan.ownerId : loan.borrowerId),
+      ctx.db.get("users", recipientId(loan, event.type)),
     ]);
 
     await ctx.db.patch("automationEvents", eventId, {

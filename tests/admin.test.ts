@@ -25,6 +25,7 @@ test("every admin function rejects visitors, users and demoted admins", async ()
     [demoted, "FORBIDDEN"],
   ] as const) {
     const calls = [
+      caller.query(api.admin.overview, { today: TODAY }),
       caller.query(api.admin.listLoans, { paginationOpts: firstPage }),
       caller.query(api.admin.listUsers, { paginationOpts: firstPage }),
       caller.mutation(api.admin.removeTool, { toolId }),
@@ -63,6 +64,24 @@ describe("admins", () => {
     expect(page).toMatchObject([
       { ownerName: "Ana", borrowerName: "Bob", status: "pending" },
     ]);
+  });
+
+  test("see how many tools are listed, out and overdue", async () => {
+    const { ana, bob, ada, latestLoan } = await neighborhood();
+    const overview = (today: string) => ada.query(api.admin.overview, { today });
+    const counts = { listed: 1, onLoan: 0, overdue: 0, failed: 0 };
+    expect(await ana.query(api.loans.countPending, {})).toBe(1);
+    expect(await bob.query(api.loans.countPending, {})).toBe(0);
+
+    await ana.mutation(api.loans.approve, { loanId: (await latestLoan())._id });
+    expect(await ana.query(api.loans.countPending, {})).toBe(0);
+    expect(await overview("2998-12-31")).toEqual(counts);
+    expect(await overview("2999-01-02")).toEqual({ ...counts, onLoan: 1 });
+    expect(await overview("2999-01-03")).toEqual({
+      ...counts,
+      onLoan: 1,
+      overdue: 1,
+    });
   });
 
   test("can give and take away the Trusted Lender badge", async () => {

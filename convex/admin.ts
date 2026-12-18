@@ -4,8 +4,43 @@ import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
 import { requireAdmin } from "./lib/auth";
 import { isNotification, recentActivity } from "./lib/automation";
+import { assertCalendarDay } from "./lib/dates";
 import { appError } from "./lib/errors";
 import { getListedTool, removeTool as removeListedTool } from "./lib/tools";
+
+export const overview = query({
+  args: { today: v.string() },
+  returns: v.object({
+    listed: v.number(),
+    onLoan: v.number(),
+    overdue: v.number(),
+    failed: v.number(),
+  }),
+  handler: async (ctx, { today }) => {
+    await requireAdmin(ctx);
+    assertCalendarDay(today);
+    const [listed, approved, failed] = await Promise.all([
+      ctx.db
+        .query("tools")
+        .withIndex("by_status", (q) => q.eq("status", "listed"))
+        .collect(),
+      ctx.db
+        .query("loans")
+        .withIndex("by_status_and_end_date", (q) => q.eq("status", "approved"))
+        .collect(),
+      ctx.db
+        .query("automationEvents")
+        .withIndex("by_status_and_updated_at", (q) => q.eq("status", "failed"))
+        .collect(),
+    ]);
+    return {
+      listed: listed.length,
+      onLoan: approved.filter((loan) => loan.startDate <= today).length,
+      overdue: approved.filter((loan) => loan.endDate < today).length,
+      failed: failed.length,
+    };
+  },
+});
 
 export const listLoans = query({
   args: { paginationOpts: paginationOptsValidator },
@@ -25,6 +60,7 @@ export const listLoans = query({
         return {
           _id: loan._id,
           toolName: tool?.name ?? "Removed tool",
+          category: tool?.category ?? "other",
           ownerName: owner?.name ?? "Neighbor",
           borrowerName: borrower?.name ?? "Neighbor",
           startDate: loan.startDate,
@@ -48,18 +84,18 @@ export const listUsers = query({
       .paginate(args.paginationOpts);
     const page = await Promise.all(
       result.page.map(async (user) => {
-        const anyTool = await ctx.db
+        const tools = await ctx.db
           .query("tools")
           .withIndex("by_owner_and_status", (q) =>
             q.eq("ownerId", user._id).eq("status", "listed"),
           )
-          .first();
+          .collect();
         return {
           _id: user._id,
           name: user.name,
           email: user.email,
           isAdmin: user.role === "admin",
-          isLender: anyTool !== null,
+          toolCount: tools.length,
           isTrustedLender: user.isTrustedLender,
         };
       }),

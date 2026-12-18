@@ -5,7 +5,8 @@ import { usePaginatedQuery } from "convex/react";
 import { useToday } from "@/lib/dates";
 import { CATEGORY_LABELS } from "@/lib/labels";
 import { LoadMore, PAGE_SIZE } from "./load-more";
-import { Notice } from "./ui";
+import { ToolTile } from "./tool-icon";
+import { EmptyState, Notice } from "./ui";
 
 export function PublicTools() {
   const today = useToday();
@@ -17,21 +18,26 @@ export function PublicTools() {
 
   if (status === "LoadingFirstPage") return <Notice>Loading tools…</Notice>;
   if (results.length === 0 && status === "Exhausted") {
-    return <Notice>Nothing is available right now. Check back soon.</Notice>;
+    return (
+      <EmptyState>Nothing is available right now. Check back soon.</EmptyState>
+    );
   }
   return (
-    <div className="flex flex-col items-start gap-4">
-      <ul className="w-full divide-y divide-stone-200 border-y border-stone-200">
+    <div className="flex flex-col gap-4">
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {results.map((tool, index) => (
           // The public query returns no ids
           <li
             key={index}
-            className="flex items-baseline justify-between gap-4 py-3"
+            className="flex items-center gap-4 rounded-xl border border-line bg-page p-4"
           >
-            <span className="min-w-0 font-medium break-words">{tool.name}</span>
-            <span className="shrink-0 text-sm text-stone-600">
-              {CATEGORY_LABELS[tool.category]}
-            </span>
+            <ToolTile category={tool.category} />
+            <div className="min-w-0">
+              <p className="font-semibold break-words">{tool.name}</p>
+              <p className="text-sm text-muted">
+                {CATEGORY_LABELS[tool.category]}
+              </p>
+            </div>
           </li>
         ))}
       </ul>

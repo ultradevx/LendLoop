@@ -2,8 +2,14 @@
 
 import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
-import { LoanRow } from "@/components/loan-row";
-import { Notice, PageHeader } from "@/components/ui";
+import Link from "next/link";
+import { LoanRow, LoanSections } from "@/components/loan-row";
+import {
+  buttonClass,
+  EmptyState,
+  Notice,
+  PageHeader,
+} from "@/components/ui";
 
 export default function MyRequests() {
   const loans = useQuery(api.loans.listMine);
@@ -13,17 +19,25 @@ export default function MyRequests() {
       {loans === undefined ? (
         <Notice>Loading your requests…</Notice>
       ) : loans.length === 0 ? (
-        <Notice>You haven&apos;t asked to borrow anything yet.</Notice>
+        <EmptyState
+          action={
+            <Link href="/tools" className={buttonClass()}>
+              Browse tools
+            </Link>
+          }
+        >
+          You haven&apos;t asked to borrow anything yet.
+        </EmptyState>
       ) : (
-        <ul className="divide-y divide-stone-200 border-y border-stone-200">
-          {loans.map((loan) => (
+        <LoanSections loans={loans}>
+          {(loan) => (
             <LoanRow
               key={loan._id}
               loan={loan}
               person={`From ${loan.otherPartyName}`}
             />
-          ))}
-        </ul>
+          )}
+        </LoanSections>
       )}
     </div>
   );

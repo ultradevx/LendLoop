@@ -6,7 +6,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <Nav />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
+      <main className="page-width flex-1 py-8">
         <SignedIn>{children}</SignedIn>
       </main>
     </>

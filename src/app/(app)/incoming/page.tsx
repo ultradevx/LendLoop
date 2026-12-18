@@ -3,8 +3,14 @@
 import { api } from "@convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { LoanRow } from "@/components/loan-row";
-import { Button, ErrorText, Notice, PageHeader } from "@/components/ui";
+import { LoanRow, LoanSections } from "@/components/loan-row";
+import {
+  Button,
+  EmptyState,
+  ErrorText,
+  Notice,
+  PageHeader,
+} from "@/components/ui";
 import { useSubmit } from "@/lib/use-submit";
 
 type Loan = FunctionReturnType<typeof api.loans.listIncoming>[number];
@@ -61,13 +67,11 @@ export default function IncomingRequests() {
       {loans === undefined ? (
         <Notice>Loading requests…</Notice>
       ) : loans.length === 0 ? (
-        <Notice>No one has asked to borrow your tools yet.</Notice>
+        <EmptyState>No one has asked to borrow your tools yet.</EmptyState>
       ) : (
-        <ul className="divide-y divide-stone-200 border-y border-stone-200">
-          {loans.map((loan) => (
-            <IncomingRow key={loan._id} loan={loan} />
-          ))}
-        </ul>
+        <LoanSections loans={loans}>
+          {(loan) => <IncomingRow key={loan._id} loan={loan} />}
+        </LoanSections>
       )}
     </div>
   );

@@ -94,6 +94,11 @@ test("every signed-in function rejects signed-out callers", async () => {
     t.mutation(api.loans.markReturned, { loanId }),
     t.query(api.loans.listMine, {}),
     t.query(api.loans.listIncoming, {}),
+    t.query(api.loans.countPending, {}),
+    t.query(api.loans.bookedDates, { toolId, today: TODAY }),
+    t.query(api.loans.requestedDates, { toolId }),
+    t.query(api.inbox.list, {}),
+    t.mutation(api.inbox.markAllRead, {}),
   ];
   for (const call of calls) await expectCode(call, "UNAUTHENTICATED");
 });

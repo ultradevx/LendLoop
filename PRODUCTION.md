@@ -14,7 +14,7 @@ LendLoop runs on development setups today: a Convex dev deployment, Clerk develo
 | n8n | Docker on a laptop, SQLite | An always-on server or n8n Cloud, with Postgres |
 | Webhook address | Quick tunnel, new address on every start | A fixed HTTPS address, with the same rule as now: only the webhook path is public |
 
-The sample data (`seed:run`) stays out of production.
+The sample data (`seed:run` and `seed:reset`) stays out of production. `seed:reset` would delete real records.
 
 ### Rate limiting
 

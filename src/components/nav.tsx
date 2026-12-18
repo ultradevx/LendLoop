@@ -2,9 +2,13 @@
 
 import { UserButton } from "@clerk/nextjs";
 import { api } from "@convex/_generated/api";
-import { useQuery } from "convex/react";
+import { Authenticated, useQuery } from "convex/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Logo } from "./logo";
+import { NotificationBell } from "./notification-bell";
+import { PendingCount } from "./pending-count";
+import { ThemeToggle } from "./theme-toggle";
 
 const LINKS = [
   { href: "/tools", label: "Browse tools" },
@@ -13,18 +17,30 @@ const LINKS = [
   { href: "/incoming", label: "Incoming requests" },
 ];
 
+function centerInNav(link: HTMLAnchorElement | null) {
+  const nav = link?.parentElement;
+  if (!nav) return;
+  nav.scrollLeft =
+    link.offsetLeft -
+    nav.offsetLeft -
+    (nav.clientWidth - link.clientWidth) / 2;
+}
+
 export function Nav() {
   const pathname = usePathname();
   const me = useQuery(api.users.me);
   const links =
     me?.role === "admin" ? [...LINKS, { href: "/admin", label: "Admin" }] : LINKS;
   return (
-    <header className="border-b border-stone-200 bg-white">
-      <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-8 px-4 sm:px-6">
-        <Link href="/" className="py-4 font-semibold text-emerald-800">
-          LendLoop
-        </Link>
-        <div className="ml-auto flex h-8 items-center md:order-last">
+    <header className="border-b border-line bg-surface">
+      <div className="page-width flex flex-wrap items-center gap-x-8">
+        <div className="py-3.5">
+          <Logo />
+        </div>
+        <div className="ml-auto flex h-8 items-center gap-1 md:order-last">
+          <Authenticated>{me && <NotificationBell />}</Authenticated>
+          <ThemeToggle />
+          <span className="w-2" />
           <UserButton />
         </div>
         <nav
@@ -35,10 +51,14 @@ export function Nav() {
             <Link
               key={href}
               href={href}
+              ref={pathname === href ? centerInNav : undefined}
               aria-current={pathname === href ? "page" : undefined}
-              className="border-b-2 border-transparent py-3 text-sm whitespace-nowrap text-stone-600 hover:text-stone-900 aria-[current=page]:border-emerald-700 aria-[current=page]:font-medium aria-[current=page]:text-stone-900 md:py-4"
+              className="border-b-2 border-transparent py-3 text-sm whitespace-nowrap text-muted hover:text-ink aria-[current=page]:border-amber-500 aria-[current=page]:font-semibold aria-[current=page]:text-heading md:py-4"
             >
               {label}
+              {href === "/incoming" && (
+                <Authenticated>{me && <PendingCount />}</Authenticated>
+              )}
             </Link>
           ))}
         </nav>

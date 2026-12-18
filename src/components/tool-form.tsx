@@ -11,7 +11,8 @@ import {
   CONDITION_LABELS,
 } from "@/lib/labels";
 import { useSubmit } from "@/lib/use-submit";
-import { Button, ErrorText, Field, inputClass, Modal } from "./ui";
+import { Modal } from "./modal";
+import { Button, ErrorText, Field, inputClass } from "./ui";
 
 type Tool = Pick<
   Doc<"tools">,

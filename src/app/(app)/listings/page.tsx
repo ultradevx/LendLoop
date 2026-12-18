@@ -5,10 +5,13 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
 import { ToolForm } from "@/components/tool-form";
+import { ToolTile } from "@/components/tool-icon";
 import {
   AvailabilityBadge,
   Button,
+  EmptyState,
   ErrorText,
+  List,
   Notice,
   PageHeader,
 } from "@/components/ui";
@@ -30,16 +33,17 @@ function ListingRow({ tool, onEdit }: { tool: Tool; onEdit: () => void }) {
   }
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
-      <div className="min-w-0 flex-1 basis-64">
+    <li className="flex flex-wrap items-center justify-between gap-x-5 gap-y-4 py-5">
+      <ToolTile category={tool.category} isOut={!tool.isAvailable} />
+      <div className="min-w-0 flex-1 basis-48">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="min-w-0 font-medium break-words">{tool.name}</h2>
+          <h2 className="min-w-0 font-semibold break-words">{tool.name}</h2>
           <AvailabilityBadge isAvailable={tool.isAvailable} />
         </div>
-        <p className="mt-1 text-sm text-stone-600">
+        <p className="mt-1 text-sm text-muted">
           {CATEGORY_LABELS[tool.category]} · {CONDITION_LABELS[tool.condition]}
         </p>
-        <p className="mt-1 text-sm break-words text-stone-700">
+        <p className="mt-1 text-sm break-words text-muted">
           {tool.description}
         </p>
         <ErrorText>{error}</ErrorText>
@@ -78,9 +82,9 @@ export default function MyListings() {
       {tools === undefined ? (
         <Notice>Loading your listings…</Notice>
       ) : tools.length === 0 ? (
-        <Notice>You haven&apos;t listed any tools yet.</Notice>
+        <EmptyState>You haven&apos;t listed any tools yet.</EmptyState>
       ) : (
-        <ul className="divide-y divide-stone-200 border-y border-stone-200">
+        <List>
           {tools.map((tool) => (
             <ListingRow
               key={tool._id}
@@ -88,7 +92,7 @@ export default function MyListings() {
               onEdit={() => setForm({ tool })}
             />
           ))}
-        </ul>
+        </List>
       )}
       {form && <ToolForm tool={form.tool} onClose={() => setForm(undefined)} />}
     </div>

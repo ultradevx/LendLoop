@@ -42,7 +42,7 @@ flowchart LR
 
 A loan request, step by step:
 
-1. Convex checks the caller and the dates, then saves the loan and a `pending` event in one transaction.
+1. Convex checks the caller and the dates, then saves the loan, the lender's in-app notification and a `pending` event in one transaction.
 2. A background action sends the event to n8n, signed.
 3. n8n checks the signature, sends the message, and answers 200.
 4. Convex marks the event `sent`, and the loan shows "Request notification sent just now".
@@ -100,7 +100,7 @@ The issuer domain is the **Frontend API URL** on Clerk's API keys page. The two 
 node -p "require('crypto').randomBytes(32).toString('hex')"
 ```
 
-For sample data, run `npx convex run seed:run`.
+For sample data, run `npx convex run seed:run`. To start over later, `npx convex run seed:reset` deletes every tool, loan and notification, keeps the user accounts, and adds the sample data again.
 
 ### 4. Run the app
 
@@ -127,7 +127,7 @@ This starts n8n, a gateway and a free Cloudflare tunnel, loads the credentials a
 - Reminders go out at 09:00 UTC. For another time zone, set `TIMEZONE`, for example `TIMEZONE=Europe/Berlin`, in a `.env` file.
 - To see a reminder right away, open **LendLoop: Overdue reminders** and click **Execute**. Sent messages are in the `notification_log` data table.
 
-The app also works without n8n. Notifications then show as failed under **Admin > Automation**, where they can be sent again.
+The app also works without n8n. The bell still shows requests, answers and returns, but overdue reminders need n8n. Notifications to n8n then show as failed under **Admin > Automation**, where they can be sent again.
 
 <details>
 <summary>Connecting n8n by hand</summary>
@@ -210,6 +210,7 @@ Convex compares with Web Crypto's `verify`. n8n has no such function without cus
 ## Security and privacy decisions
 
 - **The public list returns only name and category.** The query has a `returns` validator, so adding another field makes it fail instead of leaking.
+- **The calendar shows which days are booked,** but never by whom.
 - **n8n gets the minimum:** a first name, the tool, the dates and the event type. No emails, last names or user IDs.
 - **Emails** are stored in Convex but shown only to admins, who need them to tell apart two people with the same name.
 - **The n8n editor is never public.** The tunnel reaches a gateway that passes on one path and answers 404 to everything else.
@@ -218,7 +219,7 @@ Convex compares with Web Crypto's `verify`. n8n has no such function without cus
 - **Removed tools** are hidden, not deleted, so old loans keep their history.
 - **"Overdue" is calculated,** not stored, so it can't be out of date.
 
-Notifications are mocked: n8n writes the message to a data table instead of sending an email. [PRODUCTION.md](PRODUCTION.md) explains what to change before real use.
+People see every request, answer, return and overdue reminder under the bell in the app, live. Outside the app, notifications are mocked: n8n writes the message to a data table instead of sending an email. [PRODUCTION.md](PRODUCTION.md) explains what to change before real use.
 
 ## Tests
 
