@@ -71,6 +71,7 @@ export default defineSchema({
     // point at a real document.
     status: v.union(v.literal("listed"), v.literal("removed")),
   })
+    .index("by_status", ["status"])
     .index("by_status_and_category", ["status", "category"])
     .index("by_owner_and_status", ["ownerId", "status"]),
 
@@ -94,7 +95,7 @@ export default defineSchema({
     // "My requests".
     .index("by_borrower", ["borrowerId"])
     // "Incoming requests".
-    .index("by_owner_and_status", ["ownerId", "status"])
+    .index("by_owner", ["ownerId"])
     // Overdue scan: status = approved and endDate < today.
     .index("by_status_and_end_date", ["status", "endDate"]),
 

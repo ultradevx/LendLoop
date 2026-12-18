@@ -1,0 +1,177 @@
+import { v } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
+import {
+  mutation,
+  query,
+  type MutationCtx,
+  type QueryCtx,
+} from "./_generated/server";
+import { requireOwner, requireUser } from "./lib/auth";
+import { assertCalendarDay, earliestToday, rangesOverlap } from "./lib/dates";
+import { appError } from "./lib/errors";
+import { assertNoApprovedOverlap } from "./lib/loans";
+import { getListedTool } from "./lib/tools";
+
+export const request = mutation({
+  args: { toolId: v.id("tools"), startDate: v.string(), endDate: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { toolId, startDate, endDate }) => {
+    const user = await requireUser(ctx);
+    const tool = await getListedTool(ctx, toolId);
+    if (tool.ownerId === user._id) {
+      throw appError("FORBIDDEN", "You can't borrow your own tool.");
+    }
+
+    assertCalendarDay(startDate);
+    assertCalendarDay(endDate);
+    if (endDate < startDate) {
+      throw appError("INVALID", "The return date can't be before the start date.");
+    }
+    if (startDate < earliestToday(Date.now())) {
+      throw appError("INVALID", "The start date can't be in the past.");
+    }
+
+    // Other people may ask for the same dates; the owner picks one. Only an
+    // approved loan blocks a new request.
+    await assertNoApprovedOverlap(ctx, toolId, { startDate, endDate });
+
+    const pending = await ctx.db
+      .query("loans")
+      .withIndex("by_tool_and_status", (q) =>
+        q.eq("toolId", toolId).eq("status", "pending"),
+      )
+      .collect();
+    const alreadyAsked = pending.some(
+      (loan) =>
+        loan.borrowerId === user._id &&
+        rangesOverlap(loan, { startDate, endDate }),
+    );
+    if (alreadyAsked) {
+      throw appError(
+        "CONFLICT",
+        "You already have a pending request for those dates.",
+      );
+    }
+
+    await ctx.db.insert("loans", {
+      toolId,
+      borrowerId: user._id,
+      ownerId: tool.ownerId,
+      startDate,
+      endDate,
+      status: "pending",
+    });
+    return null;
+  },
+});
+
+/** Loads a loan for its owner and checks it is in the status the action needs. */
+async function getOwnedLoan(
+  ctx: MutationCtx,
+  loanId: Id<"loans">,
+  expected: Doc<"loans">["status"],
+) {
+  await requireUser(ctx);
+  const loan = await ctx.db.get("loans", loanId);
+  if (!loan) throw appError("NOT_FOUND", "This request no longer exists.");
+  await requireOwner(ctx, loan);
+  if (loan.status !== expected) {
+    throw appError("CONFLICT", `This request is already ${loan.status}.`);
+  }
+  return loan;
+}
+
+export const approve = mutation({
+  args: { loanId: v.id("loans") },
+  returns: v.null(),
+  handler: async (ctx, { loanId }) => {
+    const loan = await getOwnedLoan(ctx, loanId, "pending");
+    await getListedTool(ctx, loan.toolId);
+    if (loan.endDate < earliestToday(Date.now())) {
+      throw appError("INVALID", "These dates have already passed.");
+    }
+    // Checked again here: another request may have been approved since this one.
+    await assertNoApprovedOverlap(ctx, loan.toolId, loan);
+    await ctx.db.patch("loans", loanId, {
+      status: "approved",
+      decidedAt: Date.now(),
+    });
+    return null;
+  },
+});
+
+export const decline = mutation({
+  args: { loanId: v.id("loans") },
+  returns: v.null(),
+  handler: async (ctx, { loanId }) => {
+    await getOwnedLoan(ctx, loanId, "pending");
+    await ctx.db.patch("loans", loanId, {
+      status: "declined",
+      decidedAt: Date.now(),
+    });
+    return null;
+  },
+});
+
+/** Owner only: a borrower must not be able to clear their own overdue loan. */
+export const markReturned = mutation({
+  args: { loanId: v.id("loans") },
+  returns: v.null(),
+  handler: async (ctx, { loanId }) => {
+    await getOwnedLoan(ctx, loanId, "approved");
+    await ctx.db.patch("loans", loanId, {
+      status: "returned",
+      returnedAt: Date.now(),
+    });
+    return null;
+  },
+});
+
+async function toLoanView(
+  ctx: QueryCtx,
+  loan: Doc<"loans">,
+  otherPartyId: Id<"users">,
+) {
+  const tool = await ctx.db.get("tools", loan.toolId);
+  const otherParty = await ctx.db.get("users", otherPartyId);
+  return {
+    _id: loan._id,
+    toolName: tool?.name ?? "Removed tool",
+    otherPartyName: otherParty?.name ?? "Neighbor",
+    startDate: loan.startDate,
+    endDate: loan.endDate,
+    status: loan.status,
+  };
+}
+
+/** "My requests": loans where the caller is the borrower. */
+export const listMine = query({
+  args: {},
+  handler: async (ctx) => {
+    const user = await requireUser(ctx);
+    const loans = await ctx.db
+      .query("loans")
+      .withIndex("by_borrower", (q) => q.eq("borrowerId", user._id))
+      .order("desc")
+      .take(100);
+    return await Promise.all(
+      loans.map((loan) => toLoanView(ctx, loan, loan.ownerId)),
+    );
+  },
+});
+
+/** "Incoming requests": loans of the caller's own tools. */
+export const listIncoming = query({
+  args: {},
+  handler: async (ctx) => {
+    const user = await requireUser(ctx);
+    const loans = await ctx.db
+      .query("loans")
+      .withIndex("by_owner", (q) => q.eq("ownerId", user._id))
+      .order("desc")
+      .take(100);
+    return await Promise.all(
+      loans.map((loan) => toLoanView(ctx, loan, loan.borrowerId)),
+    );
+  },
+});
