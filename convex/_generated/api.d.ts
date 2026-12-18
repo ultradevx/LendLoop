@@ -15,6 +15,7 @@ import type * as lib_errors from "../lib/errors.js";
 import type * as lib_loans from "../lib/loans.js";
 import type * as lib_tools from "../lib/tools.js";
 import type * as loans from "../loans.js";
+import type * as seed from "../seed.js";
 import type * as tools from "../tools.js";
 import type * as users from "../users.js";
 
@@ -32,6 +33,7 @@ declare const fullApi: ApiFromModules<{
   "lib/loans": typeof lib_loans;
   "lib/tools": typeof lib_tools;
   loans: typeof loans;
+  seed: typeof seed;
   tools: typeof tools;
   users: typeof users;
 }>;
